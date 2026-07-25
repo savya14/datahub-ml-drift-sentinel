@@ -64,8 +64,10 @@ function Dashboard() {
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden">
       {/* Abstract Background Art */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 dark:bg-blue-500/5 blur-[120px] pointer-events-none" />
-      <div className="absolute top-[40%] right-[-10%] w-[30%] h-[40%] rounded-full bg-purple-500/10 dark:bg-purple-500/5 blur-[120px] pointer-events-none" />
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03] dark:opacity-[0.05]" 
+           style={{ backgroundImage: 'radial-gradient(var(--text-primary) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/20 dark:bg-blue-500/10 blur-[100px] pointer-events-none z-0" />
+      <div className="absolute top-[30%] right-[-10%] w-[40%] h-[50%] rounded-full bg-purple-500/20 dark:bg-purple-500/10 blur-[100px] pointer-events-none z-0" />
       
       <Header />
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-6 relative z-10">
