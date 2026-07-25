@@ -1,0 +1,43 @@
+fraud_model:
+  target_urns:
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,fraud_features,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_payments,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_user_devices,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_ip_blacklist,PROD)"
+  baseline_file: "fraud_baseline_features.csv"
+  current_file: "fraud_current_features.csv"
+  feature_to_raw:
+    payment_amount: "raw_payments"
+    tx_frequency_1h: "raw_payments"
+    device_trust_score: "raw_user_devices"
+    failed_login_attempts: "raw_user_devices"
+    ip_risk_score: "raw_ip_blacklist"
+    is_vpn: "raw_ip_blacklist"
+
+pricing_model:
+  target_urns:
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,pricing_features,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_product_catalog,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_competitor_prices,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_sales_history,PROD)"
+  baseline_file: "pricing_baseline_features.csv"
+  current_file: "pricing_current_features.csv"
+  feature_to_raw: {} # Define mappings if pricing_model is fully implemented
+
+churn_model:
+  target_urns:
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_transactions,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_customer_profile,PROD)"
+    - "urn:li:dataset:(urn:li:dataPlatform:custom,raw_support_tickets,PROD)"
+  baseline_file: "baseline_features.csv"
+  current_file: "current_features.csv"
+  feature_to_raw:
+    avg_transaction_amount: "raw_transactions"
+    transaction_count_30d: "raw_transactions"
+    refund_rate: "raw_transactions"
+    signup_channel: "raw_customer_profile"
+    account_age_days: "raw_customer_profile"
+    region: "raw_customer_profile"
+    support_ticket_count_30d: "raw_support_tickets"
+    avg_resolution_time: "raw_support_tickets"

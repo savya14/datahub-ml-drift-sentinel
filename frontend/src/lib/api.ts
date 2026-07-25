@@ -47,9 +47,6 @@ export async function listModels(): Promise<ModelAudit[]> {
   });
 }
 
-// Keep track of models that have been written back in this session
-const writtenModels = new Set<string>();
-
 export async function getModel(modelId: string): Promise<ModelAudit | undefined> {
   // Backend requires a POST to run the audit dynamically
   const res = await fetch(`${API_BASE}/audit/${encodeURIComponent(modelId)}`, {
@@ -79,10 +76,14 @@ export async function getModel(modelId: string): Promise<ModelAudit | undefined>
     name: urn.split(",").length > 1 ? urn.split(",")[1] : urn,
     nodeType: "table"
   }));
-  
-  const edges = nodes.slice(1).map((n: any, i: number) => ({
-    source: nodes[i].id,
-    target: n.id
+
+  // Real edges from backend
+  const edges = data.lineage_edges.map((e: any, i: number) => ({
+    id: `e${i}`,
+    source: e.source,
+    target: e.target,
+    animated: true,
+    style: { stroke: '#CBD5E1', strokeWidth: 2 }
   }));
 
   nodes.push({
@@ -90,15 +91,9 @@ export async function getModel(modelId: string): Promise<ModelAudit | undefined>
     name: data.model_urn.split(",").length > 1 ? data.model_urn.split(",")[1] : data.model_urn,
     nodeType: "model"
   });
-  if (nodes.length > 1) {
-    edges.push({
-      source: nodes[nodes.length - 2].id,
-      target: data.model_urn
-    });
-  }
 
   const modelName = data.model_urn.split(",").length > 1 ? data.model_urn.split(",")[1] : data.model_urn;
-  const isWritten = writtenModels.has(data.model_urn);
+  const isWritten = data.last_writeback_time !== null && data.last_writeback_time !== undefined;
 
   return {
     modelId: data.model_urn,
@@ -132,9 +127,6 @@ export async function writebackModel(modelUrn: string, payload: any): Promise<vo
     body: JSON.stringify(payload)
   });
   if (!res.ok) throw new Error("Failed to writeback to DataHub");
-  
-  // Mark as written in our local session cache
-  writtenModels.add(modelUrn);
 }
 
 export function getModelSync(modelId: string): ModelAudit | undefined {

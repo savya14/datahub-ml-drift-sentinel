@@ -85,24 +85,17 @@ def write_structured_properties(report: ModelAuditReport) -> None:
     worst_result.risk_level = report.overall_risk
     entities_to_tag[feature_urn] = worst_result
 
-    feature_to_raw = {
-        # churn_model features
-        "avg_transaction_amount": "raw_transactions",
-        "transaction_count_30d": "raw_transactions",
-        "refund_rate": "raw_transactions",
-        "signup_channel": "raw_customer_profile",
-        "account_age_days": "raw_customer_profile",
-        "region": "raw_customer_profile",
-        "support_ticket_count_30d": "raw_support_tickets",
-        "avg_resolution_time": "raw_support_tickets",
-        # fraud_model features
-        "payment_amount": "raw_payments",
-        "tx_frequency_1h": "raw_payments",
-        "device_trust_score": "raw_user_devices",
-        "failed_login_attempts": "raw_user_devices",
-        "ip_risk_score": "raw_ip_blacklist",
-        "is_vpn": "raw_ip_blacklist"
-    }
+    # Load feature_to_raw from config (Fallback for fine-grained lineage)
+    import yaml
+    config_path = os.path.join(os.path.dirname(__file__), "models.yaml")
+    try:
+        with open(config_path, "r") as f:
+            config = yaml.safe_load(f)
+            model_name = report.model_urn.split(",")[1]
+            feature_to_raw = config.get(model_name, {}).get("feature_to_raw", {})
+    except Exception as e:
+        print(f"Warning: Could not load feature mappings from models.yaml: {e}")
+        feature_to_raw = {}
 
     # "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
     parts = feature_urn.split(",")
@@ -123,6 +116,8 @@ def write_structured_properties(report: ModelAuditReport) -> None:
                     raw_table_worst_result[raw_table_name] = feature_result
                 elif feature_result.psi > raw_table_worst_result[raw_table_name].psi:
                     raw_table_worst_result[raw_table_name] = feature_result
+            else:
+                print(f"Warning: No upstream table mapping found in config for feature '{feature_result.feature_name}'. Skipping tag application for its raw table.")
 
     for raw_table_name, worst_feat_result in raw_table_worst_result.items():
         raw_table_urn = f"urn:li:dataset:({platform},{raw_table_name},{env})"
@@ -215,7 +210,7 @@ def write_incident_report(report: ModelAuditReport) -> str:
         from datahub.ingestion.graph.client import DataHubGraph, DataHubGraphConfig
         gms_url = os.environ.get("DATAHUB_GMS_URL", "http://localhost:8080")
         gms_token = os.environ.get("DATAHUB_GMS_TOKEN", "")
-        graph = DataHubGraph(DataHubGraphConfig(server=gms_url, token=gms_token))
+        graph = DataHubGraph(DataHubGraphConfig(server=gms_url, token=gms_token, timeout_sec=5))
         existing = graph.get_aspect(doc_urn, DocumentInfoClass)
         if existing is not None and existing.created is not None:
             created_stamp = existing.created
@@ -254,6 +249,15 @@ def writeback(report: ModelAuditReport) -> None:
     write_incident_report(report)
 
     print("\n=== Write-back complete ===")
+    
+    # Save writeback state to cache
+    from datetime import datetime
+    from backend.cache import load_cache, save_cache
+    cache = load_cache()
+    if report.model_urn not in cache:
+        cache[report.model_urn] = {}
+    cache[report.model_urn]["last_writeback_time"] = datetime.utcnow().isoformat()
+    save_cache(cache)
 
 
 if __name__ == "__main__":

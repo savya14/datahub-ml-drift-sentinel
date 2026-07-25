@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import sys
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 
@@ -45,6 +46,11 @@ class FeatureRiskResult:
 
 
 @dataclass
+class LineageEdge:
+    source: str
+    target: str
+
+@dataclass
 class ModelAuditReport:
     model_urn: str
     timestamp: str
@@ -52,53 +58,71 @@ class ModelAuditReport:
     overall_risk: str  # worst-case of feature_results
     top_contributing_feature: str
     upstream_entities: list[str] = None
+    lineage_edges: list[LineageEdge] = None
+    last_writeback_time: str | None = None
 
 
 # ---------------------------------------------------------------------------
 # Core audit logic
 # ---------------------------------------------------------------------------
 
+class DataSource(ABC):
+    @abstractmethod
+    def load_baseline(self, baseline_file: str) -> pd.DataFrame: ...
+    @abstractmethod
+    def load_current(self, current_file: str) -> pd.DataFrame: ...
+
+class LocalCSVSource(DataSource):
+    """
+    Local CSV implementation of DataSource.
+    In a production system, this could be swapped for a SnowflakeSource 
+    or FeastFeatureStoreSource.
+    """
+    def __init__(self, data_dir: str):
+        self.data_dir = data_dir
+        
+    def load_baseline(self, baseline_file: str) -> pd.DataFrame:
+        path = os.path.join(self.data_dir, baseline_file)
+        if not os.path.exists(path): raise FileNotFoundError(f"Missing {path}")
+        return pd.read_csv(path)
+
+    def load_current(self, current_file: str) -> pd.DataFrame:
+        path = os.path.join(self.data_dir, current_file)
+        if not os.path.exists(path): raise FileNotFoundError(f"Missing {path}")
+        return pd.read_csv(path)
+
+def get_audit_config(model_name: str) -> dict:
+    config_path = os.path.join(os.path.dirname(__file__), "models.yaml")
+    with open(config_path, "r") as f:
+        import yaml
+        config = yaml.safe_load(f)
+    if model_name not in config:
+        raise ValueError(f"No audit config registered for {model_name}")
+    return config[model_name]
+
 def run_audit(model_name: str) -> ModelAuditReport:
     """Run a full drift audit for the given model and return a ModelAuditReport."""
     model_urn = f"urn:li:mlModel:(urn:li:dataPlatform:custom,{model_name},PROD)"
 
-    # 1. Walk lineage and set feature CSV paths per model
-    if model_name == "fraud_model":
-        feature_dataset = "urn:li:dataset:(urn:li:dataPlatform:custom,fraud_features,PROD)"
-        target_urns = [
-            feature_dataset,
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_payments,PROD)",
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_user_devices,PROD)",
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_ip_blacklist,PROD)",
-        ]
-        baseline_filename = "fraud_baseline_features.csv"
-        current_filename = "fraud_current_features.csv"
-    elif model_name == "pricing_model":
-        feature_dataset = "urn:li:dataset:(urn:li:dataPlatform:custom,pricing_features,PROD)"
-        target_urns = [
-            feature_dataset,
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_product_catalog,PROD)",
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_competitor_prices,PROD)",
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_sales_history,PROD)",
-        ]
-        baseline_filename = "pricing_baseline_features.csv"
-        current_filename = "pricing_current_features.csv"
-    else:
-        feature_dataset = "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
-        target_urns = [
-            feature_dataset,
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_transactions,PROD)",
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_customer_profile,PROD)",
-            "urn:li:dataset:(urn:li:dataPlatform:custom,raw_support_tickets,PROD)",
-        ]
-        baseline_filename = "baseline_features.csv"
-        current_filename = "current_features.csv"
+    # 1. Walk lineage and set feature CSV paths per model from config
+    config = get_audit_config(model_name)
+    target_urns = config["target_urns"]
+    feature_dataset = target_urns[0]
+    baseline_filename = config["baseline_file"]
+    current_filename = config["current_file"]
 
     paths = get_lineage_paths_between(model_urn, target_urns)
 
-    # Extract dynamic upstream tables (ignoring the feature dataset itself)
+    # Extract dynamic upstream tables and true lineage edges
     upstream_entities = set()
+    edges_set = set()
     for target, path_nodes in paths.items():
+        # path_nodes is downstream to upstream: e.g. [model, features, raw_table]
+        # Actual data flows upstream to downstream: raw_table -> features -> model
+        rev_path = list(reversed(path_nodes))
+        for i in range(len(rev_path) - 1):
+            edges_set.add((rev_path[i], rev_path[i+1]))
+            
         if target != feature_dataset:
             # URN format is typically urn:li:dataset:(platform,name,env)
             parts = target.split(",")
@@ -107,17 +131,14 @@ def run_audit(model_name: str) -> ModelAuditReport:
             else:
                 upstream_entities.add(target)
     upstream_entities_list = sorted(list(upstream_entities))
+    lineage_edges = [LineageEdge(source=s, target=t) for s, t in edges_set]
 
-    # 2. Load feature data
+    # 2. Load feature data via pluggable DataSource
     data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
-    baseline_path = os.path.join(data_dir, baseline_filename)
-    current_path = os.path.join(data_dir, current_filename)
+    data_source = LocalCSVSource(data_dir)
 
-    if not os.path.exists(baseline_path) or not os.path.exists(current_path):
-        raise FileNotFoundError("Baseline or current feature CSVs not found in data/ directory.")
-
-    baseline_df = pd.read_csv(baseline_path)
-    current_df = pd.read_csv(current_path)
+    baseline_df = data_source.load_baseline(baseline_filename)
+    current_df = data_source.load_current(current_filename)
 
     ignore_cols = ["customer_id", "item_id"]
     cols_to_test = [c for c in baseline_df.columns if c not in ignore_cols]
@@ -169,6 +190,7 @@ def run_audit(model_name: str) -> ModelAuditReport:
         overall_risk=overall_risk,
         top_contributing_feature=top_feature.feature_name,
         upstream_entities=upstream_entities_list,
+        lineage_edges=lineage_edges,
     )
 
 

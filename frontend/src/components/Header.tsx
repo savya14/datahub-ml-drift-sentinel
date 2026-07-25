@@ -5,7 +5,7 @@ import { Radar, Sun, Moon } from "lucide-react";
 export function Header() {
   const { theme, toggle } = useTheme();
   return (
-    <header className="border-b border-border bg-[var(--canvas)]/50 backdrop-blur-md relative z-20 animate-fade-in-up">
+    <header className="border-b border-border bg-[var(--canvas)]/50 backdrop-blur-md relative z-20">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 py-6 sm:py-8">
         <Link to="/" className="flex items-center gap-4 font-mono text-xl sm:text-2xl text-[var(--text-primary)] min-w-0">
           <Radar className="h-8 w-8 sm:h-9 sm:w-9 text-[var(--brand)] flex-shrink-0" />

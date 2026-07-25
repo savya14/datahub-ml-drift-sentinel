@@ -19,7 +19,7 @@ def get_lineage_paths_between(source_urn: str, target_urns: list[str]) -> dict:
     gms_url = os.environ.get("DATAHUB_GMS_URL", "http://localhost:8080")
     gms_token = os.environ.get("DATAHUB_GMS_TOKEN", "")
     
-    graph = DataHubGraph(DataHubGraphConfig(server=gms_url, token=gms_token))
+    graph = DataHubGraph(DataHubGraphConfig(server=gms_url, token=gms_token, timeout_sec=5))
 
     query = '''
     query getLineage($input: SearchAcrossLineageInput!) {

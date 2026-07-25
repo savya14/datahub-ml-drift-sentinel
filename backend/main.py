@@ -1,9 +1,12 @@
 import os
 import sys
 import logging
+import requests
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import uvicorn
 
@@ -22,12 +25,7 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="DataHub ML Drift Sentinel API")
 
-# Allow CORS for Next.js frontend (local dev + deployed Vercel origin)
-# Set ALLOWED_ORIGINS as a comma-separated list in production,
-# e.g. "https://datahub-ml-drift-sentinel.vercel.app,http://localhost:3000"
-_allowed_origins = os.environ.get(
-    "ALLOWED_ORIGINS", "*"
-)
+_allowed_origins = os.environ.get("ALLOWED_ORIGINS", "*")
 cors_origins = (
     ["*"] if _allowed_origins == "*"
     else [o.strip() for o in _allowed_origins.split(",")]
@@ -39,8 +37,33 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-
 )
+
+# ---------------------------------------------------------------------------
+# Exception Handling (C2)
+# ---------------------------------------------------------------------------
+
+class DataHubUnavailable(Exception): pass
+class DataHubAuthError(Exception): pass
+
+def safe_datahub_call(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+        raise DataHubUnavailable("Cannot reach DataHub GMS server (Connection Refused or Timeout)")
+    except requests.exceptions.HTTPError as e:
+        if e.response and e.response.status_code == 401:
+            raise DataHubAuthError("DATAHUB_GMS_TOKEN is invalid or expired")
+        raise
+
+@app.exception_handler(DataHubUnavailable)
+async def handle_unavailable(request, exc):
+    return JSONResponse(status_code=503, content={"error": "datahub_unavailable", "message": str(exc)})
+
+@app.exception_handler(DataHubAuthError)
+async def handle_auth_error(request, exc):
+    return JSONResponse(status_code=502, content={"error": "datahub_auth_error", "message": str(exc)})
+
 
 # ---------------------------------------------------------------------------
 # Pydantic models for API
@@ -57,6 +80,10 @@ class FeatureRiskResult(BaseModel):
     null_rate: Optional[float] = None
     recommendation: Optional[str] = None
 
+class LineageEdge(BaseModel):
+    source: str
+    target: str
+
 class ModelAuditReport(BaseModel):
     model_urn: str
     timestamp: str
@@ -64,42 +91,48 @@ class ModelAuditReport(BaseModel):
     overall_risk: str
     top_contributing_feature: str
     upstream_entities: List[str] = []
+    lineage_edges: List[LineageEdge] = []
+    last_writeback_time: Optional[str] = None
 
 class ModelOption(BaseModel):
     urn: str
     name: str
     last_audit: Optional[dict] = None
+    last_written_at: Optional[str] = None
 
 # ---------------------------------------------------------------------------
 # API Endpoints
 # ---------------------------------------------------------------------------
 
-@app.get("/models", response_model=List[ModelOption])
-def get_models():
-    """Fetch all ML Models from DataHub."""
-    try:
-        from datahub.ingestion.graph.client import DataHubGraph, DataHubGraphConfig
-        gms_url = os.environ.get("DATAHUB_GMS_URL", "http://localhost:8080")
-        gms_token = os.environ.get("DATAHUB_GMS_TOKEN", "")
-        graph = DataHubGraph(DataHubGraphConfig(server=gms_url, token=gms_token))
-        
-        # We can search for all mlModels
-        results = graph.execute_graphql('''
-            query search($input: SearchInput!) {
-              search(input: $input) {
-                searchResults {
-                  entity {
-                    urn
-                    ... on MLModel {
-                      properties {
-                        name
-                      }
-                    }
+def fetch_from_datahub():
+    from datahub.ingestion.graph.client import DataHubGraph, DataHubGraphConfig
+    gms_url = os.environ.get("DATAHUB_GMS_URL", "http://localhost:8080")
+    gms_token = os.environ.get("DATAHUB_GMS_TOKEN", "")
+    graph = DataHubGraph(DataHubGraphConfig(server=gms_url, token=gms_token, timeout_sec=5))
+    
+    results = graph.execute_graphql('''
+        query search($input: SearchInput!) {
+          search(input: $input) {
+            searchResults {
+              entity {
+                urn
+                ... on MLModel {
+                  properties {
+                    name
                   }
                 }
               }
             }
-        ''', {'input': {'type': 'MLMODEL', 'query': '*', 'start': 0, 'count': 50}})
+          }
+        }
+    ''', {'input': {'type': 'MLMODEL', 'query': '*', 'start': 0, 'count': 50}})
+    return results
+
+@app.get("/models", response_model=List[ModelOption])
+async def get_models():
+    """Fetch all ML Models from DataHub."""
+    try:
+        results = await run_in_threadpool(safe_datahub_call, fetch_from_datahub)
         
         cache = load_cache()
         models = []
@@ -119,39 +152,43 @@ def get_models():
                     name = urn
             
             if urn and name:
-                models.append(ModelOption(urn=urn, name=name, last_audit=cache.get(urn)))
+                last_audit = cache.get(urn)
+                last_written_at = last_audit.get("last_writeback_time") if last_audit else None
+                models.append(ModelOption(urn=urn, name=name, last_audit=last_audit, last_written_at=last_written_at))
                 
         return models
         
+    except (DataHubUnavailable, DataHubAuthError):
+        raise
     except Exception as e:
         logger.error(f"Error fetching models: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/audit/{model_urn:path}", response_model=ModelAuditReport)
-def run_audit_endpoint(model_urn: str):
+async def run_audit_endpoint(model_urn: str):
     """Run drift audit for a specific model."""
     try:
         logger.info(f"Running audit for {model_urn}")
         
-        # extract model_name from URN
-        # e.g. urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)
         parts = model_urn.split(",")
         if len(parts) < 2:
             raise ValueError(f"Invalid model URN format: {model_urn}")
             
         model_name = parts[1]
         
-        # run the actual agent
-        agent_report = run_audit(model_name)
+        # run the actual agent in a threadpool to prevent blocking the event loop
+        agent_report = await run_in_threadpool(run_audit, model_name)
         
         # update cache
         cache = load_cache()
+        if model_urn in cache and "last_writeback_time" in cache[model_urn]:
+            agent_report.last_writeback_time = cache[model_urn]["last_writeback_time"]
+
         import dataclasses
-        cache[model_urn] = dataclasses.asdict(agent_report)
+        audit_data = dataclasses.asdict(agent_report)
+        cache[model_urn] = audit_data
         save_cache(cache)
         
-        # The agent returns a dataclass. We can return it directly, FastAPI handles dataclasses natively,
-        # but to be totally safe we map it to our Pydantic model.
         return agent_report
         
     except Exception as e:
@@ -159,12 +196,12 @@ def run_audit_endpoint(model_urn: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/writeback/{model_urn:path}")
-def writeback_endpoint(model_urn: str, report: ModelAuditReport):
+async def writeback_endpoint(model_urn: str, report: ModelAuditReport):
     """Write audit results back to DataHub."""
     try:
         logger.info(f"Writing back results for {model_urn}")
         
-        # map Pydantic model back to Agent dataclasses
+        from agent.run_audit import LineageEdge as AgentLineageEdge
         agent_report = AgentModelAuditReport(
             model_urn=report.model_urn,
             timestamp=report.timestamp,
@@ -183,11 +220,14 @@ def writeback_endpoint(model_urn: str, report: ModelAuditReport):
             ],
             overall_risk=report.overall_risk,
             top_contributing_feature=report.top_contributing_feature,
-            upstream_entities=report.upstream_entities
+            upstream_entities=report.upstream_entities,
+            lineage_edges=[
+                AgentLineageEdge(source=e.source, target=e.target) for e in report.lineage_edges
+            ]
         )
         
-        # execute writeback
-        writeback(agent_report)
+        # execute writeback in threadpool
+        await run_in_threadpool(writeback, agent_report)
         return {"status": "success", "message": f"Write-back complete for {model_urn}"}
         
     except Exception as e:

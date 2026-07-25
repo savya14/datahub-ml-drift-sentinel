@@ -1,7 +1,7 @@
 {
   "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)",
-    "timestamp": "2026-07-25T04:21:29.206967+00:00",
+    "timestamp": "2026-07-25T05:17:41.656148+00:00",
     "feature_results": [
       {
         "feature_name": "avg_transaction_amount",
@@ -236,11 +236,34 @@
       "raw_customer_profile",
       "raw_support_tickets",
       "raw_transactions"
-    ]
-  }
-}  "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_model,PROD)": {
+    ],
+    "lineage_edges": [
+      {
+        "source": "urn:li:dataJob:(urn:li:dataFlow:(custom,churn_training_pipeline,PROD),train_model)",
+        "target": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "target": "urn:li:dataJob:(urn:li:dataFlow:(custom,churn_training_pipeline,PROD),train_model)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_transactions,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_support_tickets,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_customer_profile,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
+      }
+    ],
+    "last_writeback_time": null
+  },
+  "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_model,PROD)",
-    "timestamp": "2026-07-25T04:19:40.619116+00:00",
+    "timestamp": "2026-07-25T04:24:26.120207+00:00",
     "feature_results": [
       {
         "feature_name": "payment_amount",
@@ -413,7 +436,7 @@
   },
   "urn:li:mlModel:(urn:li:dataPlatform:custom,pricing_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,pricing_model,PROD)",
-    "timestamp": "2026-07-25T04:20:57.463171+00:00",
+    "timestamp": "2026-07-25T05:07:33.777875+00:00",
     "feature_results": [
       {
         "feature_name": "competitor_price_ratio",
@@ -575,6 +598,29 @@
       "raw_competitor_prices",
       "raw_product_catalog",
       "raw_sales_history"
-    ]
+    ],
+    "lineage_edges": [
+      {
+        "source": "urn:li:dataJob:(urn:li:dataFlow:(custom,pricing_training_pipeline,PROD),train_pricing_model)",
+        "target": "urn:li:mlModel:(urn:li:dataPlatform:custom,pricing_model,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_product_catalog,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,pricing_features,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_sales_history,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,pricing_features,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,pricing_features,PROD)",
+        "target": "urn:li:dataJob:(urn:li:dataFlow:(custom,pricing_training_pipeline,PROD),train_pricing_model)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_competitor_prices,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,pricing_features,PROD)"
+      }
+    ],
+    "last_writeback_time": null
   }
 }
