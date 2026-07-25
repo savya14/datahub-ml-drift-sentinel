@@ -122,7 +122,15 @@ export function DriftTable({ features }: { features: FeatureDrift[] }) {
                   <RiskBadge level={f.riskLevel} />
                 </td>
                 <td className="px-3 py-2 font-sans text-xs text-[var(--text-secondary)] min-w-[200px] whitespace-normal">
-                  {f.recommendation || "—"}
+                  {f.recommendation ? (
+                    <div className="flex flex-col gap-1">
+                      {f.recommendation.split(" | ").map((rec, i) => (
+                        <span key={i}>{rec}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="px-3 py-2">
                   <MiniDist feature={f} />
