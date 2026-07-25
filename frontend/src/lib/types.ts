@@ -37,6 +37,7 @@ export interface ModelAudit {
   modelId: string;
   modelName: string;
   modelUrn: string;
+  modelDescription?: string;
   overallRisk: RiskLevel;
   lastChecked: string;
   lineage: { nodes: LineageNode[]; edges: LineageEdge[] };

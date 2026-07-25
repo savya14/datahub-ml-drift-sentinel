@@ -224,10 +224,12 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
             </h1>
             <RiskBadge level={model.overallRisk} />
           </div>
-          <div className="mt-1 font-mono text-[11px] text-[var(--text-muted)] break-all">
-            {model.modelUrn}
-          </div>
-          <div className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
+          {model.modelDescription && (
+            <p className="mt-2 text-sm text-[var(--text-secondary)] max-w-3xl leading-relaxed">
+              {model.modelDescription}
+            </p>
+          )}
+          <div className="mt-3 font-mono text-[11px] text-[var(--text-muted)]">
             last checked {lastChecked}
           </div>
         </div>

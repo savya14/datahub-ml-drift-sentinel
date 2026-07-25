@@ -11,7 +11,8 @@ export const mockModels: ModelAudit[] = [
   {
     modelId: "churn_model",
     modelName: "churn_model",
-    modelUrn: "urn:li:mlModel:(urn:li:dataPlatform:mlflow,churn_model,PROD)",
+    modelUrn: "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)",
+    modelDescription: "Predicts the probability of a user churning within the next 30 days. Uses historical transaction data, support tickets, and profile demographics.",
     overallRisk: "high",
     lastChecked: iso(7),
     lineage: {
@@ -73,7 +74,8 @@ export const mockModels: ModelAudit[] = [
   {
     modelId: "ltv_model",
     modelName: "ltv_model",
-    modelUrn: "urn:li:mlModel:(urn:li:dataPlatform:mlflow,ltv_model,PROD)",
+    modelUrn: "urn:li:mlModel:(urn:li:dataPlatform:custom,ltv_model,PROD)",
+    modelDescription: "Estimates the 12-month Customer Lifetime Value based on engagement metrics and historical revenue.",
     overallRisk: "low",
     lastChecked: iso(19),
     lineage: {
@@ -112,7 +114,8 @@ export const mockModels: ModelAudit[] = [
   {
     modelId: "fraud_score_model",
     modelName: "fraud_score_model",
-    modelUrn: "urn:li:mlModel:(urn:li:dataPlatform:mlflow,fraud_score_model,PROD)",
+    modelUrn: "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_score_model,PROD)",
+    modelDescription: "Real-time inference model predicting the likelihood of a fraudulent transaction based on device fingerprints and event telemetry.",
     overallRisk: "medium",
     lastChecked: iso(3),
     lineage: {
