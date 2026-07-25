@@ -72,9 +72,9 @@ export function DriftTable({ features }: { features: FeatureDrift[] }) {
               <th className="px-3 py-2 font-normal">feature</th>
               <th className="px-3 py-2 font-normal">type</th>
               <th className="px-3 py-2 font-normal">psi</th>
-              <th className="px-3 py-2 font-normal">ks d</th>
-              <th className="px-3 py-2 font-normal">ks p</th>
-              <th className="px-3 py-2 font-normal">null rate</th>
+              <th className="px-3 py-2 font-normal whitespace-nowrap">ks d</th>
+              <th className="px-3 py-2 font-normal whitespace-nowrap">ks p</th>
+              <th className="px-3 py-2 font-normal whitespace-nowrap">null rate</th>
               <th className="px-3 py-2 font-normal">risk</th>
               <th className="px-3 py-2 font-normal">recommendation</th>
               <th className="px-3 py-2 font-normal whitespace-nowrap">baseline vs current</th>
