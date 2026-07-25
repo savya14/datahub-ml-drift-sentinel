@@ -110,7 +110,11 @@ function Dashboard() {
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 font-mono text-[11px] text-[var(--text-muted)] truncate">{m.modelUrn}</div>
+                  {m.modelDescription && (
+                    <div className="mt-1 font-sans text-[13px] text-[var(--text-muted)] line-clamp-2 leading-relaxed">
+                      {m.modelDescription}
+                    </div>
+                  )}
                   
                   {isAudited ? (
                     <>

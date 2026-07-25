@@ -413,7 +413,7 @@
   },
   "urn:li:mlModel:(urn:li:dataPlatform:custom,pricing_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,pricing_model,PROD)",
-    "timestamp": "2026-07-25T01:33:35.575816+00:00",
+    "timestamp": "2026-07-25T01:44:07.051346+00:00",
     "feature_results": [
       {
         "feature_name": "competitor_price_ratio",
