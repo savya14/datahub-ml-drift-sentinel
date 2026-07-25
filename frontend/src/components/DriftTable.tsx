@@ -69,15 +69,15 @@ export function DriftTable({ features }: { features: FeatureDrift[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[var(--border)] text-left font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
-              <th className="px-3 py-2 font-normal w-64">feature</th>
-              <th className="px-3 py-2 font-normal w-20">type</th>
-              <th className="px-3 py-2 font-normal w-16">psi</th>
-              <th className="px-3 py-2 font-normal w-16">ks d</th>
-              <th className="px-3 py-2 font-normal w-16">ks p</th>
-              <th className="px-3 py-2 font-normal w-24">null rate</th>
-              <th className="px-3 py-2 font-normal w-24">risk</th>
-              <th className="px-3 py-2 font-normal w-full">recommendation</th>
-              <th className="px-3 py-2 font-normal w-32 whitespace-nowrap">baseline vs current</th>
+              <th className="px-3 py-2 font-normal">feature</th>
+              <th className="px-3 py-2 font-normal">type</th>
+              <th className="px-3 py-2 font-normal">psi</th>
+              <th className="px-3 py-2 font-normal">ks d</th>
+              <th className="px-3 py-2 font-normal">ks p</th>
+              <th className="px-3 py-2 font-normal">null rate</th>
+              <th className="px-3 py-2 font-normal">risk</th>
+              <th className="px-3 py-2 font-normal">recommendation</th>
+              <th className="px-3 py-2 font-normal whitespace-nowrap">baseline vs current</th>
             </tr>
           </thead>
           <tbody>
