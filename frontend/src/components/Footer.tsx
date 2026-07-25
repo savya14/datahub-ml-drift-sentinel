@@ -11,7 +11,7 @@ export function Footer() {
           className="inline-flex items-center gap-2 hover:text-[var(--text-primary)] transition-colors"
         >
           <Github className="h-4 w-4" />
-          <span>github</span>
+          <span>made by savya14</span>
         </a>
       </div>
     </footer>
