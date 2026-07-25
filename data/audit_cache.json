@@ -1,7 +1,7 @@
 {
   "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)",
-    "timestamp": "2026-07-25T01:12:44.763023+00:00",
+    "timestamp": "2026-07-25T04:21:29.206967+00:00",
     "feature_results": [
       {
         "feature_name": "avg_transaction_amount",
@@ -237,10 +237,10 @@
       "raw_support_tickets",
       "raw_transactions"
     ]
-  },
-  "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_model,PROD)": {
+  }
+}  "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_model,PROD)",
-    "timestamp": "2026-07-25T01:33:23.431373+00:00",
+    "timestamp": "2026-07-25T04:19:40.619116+00:00",
     "feature_results": [
       {
         "feature_name": "payment_amount",
@@ -413,7 +413,7 @@
   },
   "urn:li:mlModel:(urn:li:dataPlatform:custom,pricing_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,pricing_model,PROD)",
-    "timestamp": "2026-07-25T01:44:07.051346+00:00",
+    "timestamp": "2026-07-25T04:20:57.463171+00:00",
     "feature_results": [
       {
         "feature_name": "competitor_price_ratio",

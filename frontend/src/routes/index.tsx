@@ -8,6 +8,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ModelCardSkeleton } from "@/components/Skeletons";
 import { ErrorState } from "@/components/ErrorState";
+import { AmbientGlowBackground } from "@/components/AmbientGlowBackground";
 import { ArrowRight, Activity, Database, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -62,14 +63,14 @@ function Dashboard() {
   }, [load, nonce]);
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden">
-      {/* Abstract Background Art removed for a cleaner look */}
+    <div className="min-h-screen flex flex-col relative overflow-hidden bg-[var(--canvas)]">
+      <AmbientGlowBackground />
       
       <Header />
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-6 relative z-10">
-        <div className="mb-8">
-          <h1 className="font-mono text-xl sm:text-2xl text-[var(--text-primary)]">monitored models</h1>
-          <p className="mt-2 text-sm text-[var(--text-secondary)] max-w-2xl">
+      <main className="flex-1 flex flex-col justify-center mx-auto w-full max-w-7xl px-4 sm:px-6 py-6 relative z-10">
+        <div className="mb-6 sm:mb-8 text-center sm:text-left animate-fade-in-up">
+          <h1 className="font-mono text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-primary)]">monitored models</h1>
+          <p className="mt-2 text-sm sm:text-base text-[var(--text-secondary)] max-w-3xl mx-auto sm:mx-0 leading-relaxed">
             Production ML models monitored by DataHub Sentinel. Risk and evidence trails are computed from PSI & KS tests on upstream features and written back directly into DataHub's metadata graph as active governance evidence.
           </p>
         </div>
@@ -94,14 +95,15 @@ function Dashboard() {
         ) : (
           <>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {models.map((m) => {
+            {models.map((m, index) => {
               const isAudited = m.featureDrifts.length > 0;
               return (
                 <Link
                   key={m.modelId}
                   to="/models/$modelId"
                   params={{ modelId: m.modelId }}
-                  className="group min-w-0 flex flex-col overflow-hidden rounded-xl border border-border bg-[var(--surface)] p-5 transition-colors hover:border-[var(--surface-raised)]"
+                  className="group min-w-0 flex flex-col overflow-hidden rounded-xl border border-border bg-[var(--surface)] p-5 transition-all duration-300 hover:border-[var(--brand)]/50 hover:shadow-2xl hover:shadow-[var(--brand)]/10 hover:-translate-y-1 animate-fade-in-up"
+                  style={{ animationDelay: `${(index * 100) + 100}ms` }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="font-mono text-sm text-[var(--text-primary)] min-w-0 truncate">{m.modelName}</div>
@@ -128,7 +130,7 @@ function Dashboard() {
                         <span className="font-mono text-[11px] text-[var(--text-muted)]">
                           last checked {relTime(m.lastChecked)}
                         </span>
-                        <ArrowRight className="h-4 w-4 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]" />
+                        <ArrowRight className="h-4 w-4 text-[var(--text-muted)] transition-all duration-300 group-hover:translate-x-1.5 group-hover:text-[var(--brand)]" />
                       </div>
                     </>
                   ) : (
@@ -143,7 +145,7 @@ function Dashboard() {
             })}
           </div>
           
-          <div className="mt-12 pt-8 border-t border-[var(--border)]">
+          <div className="mt-12 pt-8 border-t border-[var(--border)] animate-fade-in-up delay-400">
             <h2 className="font-mono text-lg text-[var(--text-primary)] mb-6">system overview</h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col gap-2 transition-colors hover:border-[var(--surface-raised)]">
