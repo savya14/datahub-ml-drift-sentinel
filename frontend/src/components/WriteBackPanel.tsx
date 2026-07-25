@@ -3,7 +3,7 @@ import { CheckCircle2, ExternalLink, Loader2, Upload, Eye, X, Send } from "lucid
 import type { ModelAudit, WriteBackState } from "@/lib/types";
 import { writebackModel } from "@/lib/api";
 
-export function WriteBackPanel({ model }: { model: ModelAudit }) {
+export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; className?: string }) {
   const [wb, setWb] = useState<WriteBackState>(model.writeBack);
 
   const isReviewing = wb.status === "review";
@@ -67,7 +67,7 @@ export function WriteBackPanel({ model }: { model: ModelAudit }) {
   };
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+    <div className={`rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col ${className}`}>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h3 className="font-mono text-sm uppercase tracking-wide text-[var(--text-secondary)]">

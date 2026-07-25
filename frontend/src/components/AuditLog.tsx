@@ -11,9 +11,11 @@ export interface AuditLogLine {
 export function AuditLog({
   lines,
   active,
+  className = "",
 }: {
   lines: AuditLogLine[];
   active: boolean;
+  className?: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -23,7 +25,7 @@ export function AuditLog({
   }, [lines.length]);
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+    <div className={`rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col ${className}`}>
       <div className="px-4 py-2 border-b border-[var(--border)] flex items-center justify-between">
         <span className="font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
           audit log
@@ -41,7 +43,7 @@ export function AuditLog({
       </div>
       <div
         ref={scrollRef}
-        className="h-[180px] overflow-y-auto px-4 py-3 font-mono text-[12px] leading-relaxed"
+        className="flex-1 min-h-[180px] overflow-y-auto px-4 py-3 font-mono text-[12px] leading-relaxed"
       >
         {lines.length === 0 ? (
           <div className="text-[var(--text-muted)]">

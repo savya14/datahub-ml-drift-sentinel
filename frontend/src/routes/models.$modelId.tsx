@@ -275,7 +275,7 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
       </div>
 
       <section className="mt-8 grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-6 min-w-0">
+        <div className="lg:col-span-2 flex flex-col space-y-6 min-w-0">
           <div>
             <div className="mb-3 flex items-baseline justify-between gap-2 flex-wrap">
               <h2 className="font-mono text-sm uppercase tracking-wide text-[var(--text-secondary)]">
@@ -295,13 +295,13 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
             />
           </div>
 
-          <AuditLog lines={logLines} active={auditActive} />
+          <AuditLog lines={logLines} active={auditActive} className="flex-1" />
 
         </div>
 
-        <div className="space-y-6 min-w-0">
+        <div className="flex flex-col space-y-6 min-w-0">
           <RootCauseCallout model={model} />
-          <WriteBackPanel model={model} />
+          <WriteBackPanel model={model} className="flex-1" />
         </div>
       </section>
 
