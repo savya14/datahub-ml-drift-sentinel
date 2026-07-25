@@ -62,9 +62,13 @@ function Dashboard() {
   }, [load, nonce]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative overflow-hidden">
+      {/* Abstract Background Art */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 dark:bg-blue-500/5 blur-[120px] pointer-events-none" />
+      <div className="absolute top-[40%] right-[-10%] w-[30%] h-[40%] rounded-full bg-purple-500/10 dark:bg-purple-500/5 blur-[120px] pointer-events-none" />
+      
       <Header />
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-6">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-6 relative z-10">
         <div className="mb-8">
           <h1 className="font-mono text-xl sm:text-2xl text-[var(--text-primary)]">monitored models</h1>
           <p className="mt-2 text-sm text-[var(--text-secondary)] max-w-2xl">
