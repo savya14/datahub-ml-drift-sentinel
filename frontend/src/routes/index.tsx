@@ -66,7 +66,7 @@ function Dashboard() {
       {/* Abstract Background Art removed for a cleaner look */}
       
       <Header />
-      <main className="flex-1 flex flex-col mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-6 relative z-10">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-6 relative z-10">
         <div className="mb-8">
           <h1 className="font-mono text-xl sm:text-2xl text-[var(--text-primary)]">monitored models</h1>
           <p className="mt-2 text-sm text-[var(--text-secondary)] max-w-2xl">
@@ -143,30 +143,7 @@ function Dashboard() {
             })}
           </div>
           
-          {/* Subtle geometric node-and-edge pattern in empty space */}
-          <div className="w-full flex-1 min-h-[96px] sm:min-h-[128px] my-4 relative pointer-events-none opacity-[0.04] dark:opacity-[0.06]" aria-hidden="true">
-            <svg className="absolute inset-0 w-full h-full text-[var(--text-primary)]" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern id="node-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="4 4" />
-                  <circle cx="40" cy="40" r="1.5" fill="currentColor" />
-                  <circle cx="0" cy="0" r="1.5" fill="currentColor" />
-                </pattern>
-                <linearGradient id="fade-mask-gradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="black" />
-                  <stop offset="20%" stopColor="white" />
-                  <stop offset="80%" stopColor="white" />
-                  <stop offset="100%" stopColor="black" />
-                </linearGradient>
-                <mask id="fade-mask">
-                  <rect width="100%" height="100%" fill="url(#fade-mask-gradient)" />
-                </mask>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#node-grid)" mask="url(#fade-mask)" />
-            </svg>
-          </div>
-
-          <div className="pt-8 border-t border-[var(--border)]">
+          <div className="mt-12 pt-8 border-t border-[var(--border)]">
             <h2 className="font-mono text-lg text-[var(--text-primary)] mb-6">system overview</h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col gap-2 transition-colors hover:border-[var(--surface-raised)]">
