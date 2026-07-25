@@ -261,7 +261,7 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
               href={wb.entityUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)] hover:underline"
+              className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--brand)] font-medium hover:underline"
             >
               View in DataHub
               <ExternalLink className="h-3.5 w-3.5" />
