@@ -64,7 +64,7 @@ function Dashboard() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-12">
+      <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-8 pb-4 sm:pt-12 sm:pb-6">
         <div className="mb-8">
           <h1 className="font-mono text-xl sm:text-2xl text-[var(--text-primary)]">monitored models</h1>
           <p className="mt-2 text-sm text-[var(--text-secondary)] max-w-2xl">

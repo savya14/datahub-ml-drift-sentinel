@@ -97,7 +97,7 @@ function ModelDetail() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-10">
+      <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-8 pb-4 sm:pt-10 sm:pb-6">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"

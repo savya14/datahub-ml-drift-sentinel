@@ -2,7 +2,7 @@ import { Github } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="border-t border-border mt-16 py-6">
+    <footer className="border-t border-border py-6">
       <div className="mx-auto flex max-w-7xl items-center justify-center px-6 text-xs text-[var(--text-secondary)]">
         <a
           href="https://github.com/savya14/datahub-ml-drift-sentinel"
