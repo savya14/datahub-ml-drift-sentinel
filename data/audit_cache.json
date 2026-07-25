@@ -1,7 +1,7 @@
 {
   "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)",
-    "timestamp": "2026-07-25T00:22:56.945740+00:00",
+    "timestamp": "2026-07-25T00:30:09.634589+00:00",
     "feature_results": [
       {
         "feature_name": "avg_transaction_amount",

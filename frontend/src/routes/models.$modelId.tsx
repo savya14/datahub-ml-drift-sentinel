@@ -297,22 +297,6 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
 
           <AuditLog lines={logLines} active={auditActive} />
 
-          <div
-            style={{
-              transition: "opacity 300ms ease",
-              opacity: auditActive ? 0.5 : 1,
-            }}
-          >
-            <h2 className="mb-3 font-mono text-sm uppercase tracking-wide text-[var(--text-secondary)]">
-              statistical evidence breakdown
-              {hasRun && (
-                <span className="ml-2 font-mono text-[10px] normal-case tracking-normal text-[var(--accent)]">
-                  updated
-                </span>
-              )}
-            </h2>
-            <DriftTable features={model.featureDrifts} />
-          </div>
         </div>
 
         <div className="space-y-6 min-w-0">
@@ -320,6 +304,25 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
           <WriteBackPanel model={model} />
         </div>
       </section>
+
+      <div
+        className="mt-8 min-w-0"
+        style={{
+          transition: "opacity 300ms ease",
+          opacity: auditActive ? 0.5 : 1,
+        }}
+      >
+        <h2 className="mb-3 font-mono text-sm uppercase tracking-wide text-[var(--text-secondary)]">
+          statistical evidence breakdown
+          {hasRun && (
+            <span className="ml-2 font-mono text-[10px] normal-case tracking-normal text-[var(--accent)]">
+              updated
+            </span>
+          )}
+        </h2>
+        <DriftTable features={model.featureDrifts} />
+      </div>
+
     </>
   );
 }
