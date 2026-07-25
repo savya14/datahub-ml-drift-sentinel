@@ -17,12 +17,12 @@ export function Header() {
         <button
           type="button"
           onClick={toggle}
-          className="relative inline-flex h-7 w-16 flex-shrink-0 items-center rounded-full border border-border bg-[var(--surface)] font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] transition-colors"
+          className="relative inline-flex h-7 w-[84px] flex-shrink-0 items-center rounded-full border border-[var(--border)] bg-[var(--surface-raised)] p-0.5 font-mono text-[10px] uppercase tracking-wider transition-colors"
           aria-label="Toggle theme"
         >
-          <span className={`absolute top-0.5 h-6 w-7 rounded-full bg-[var(--surface-raised)] transition-all ${theme === "dark" ? "left-0.5" : "left-[calc(100%-1.875rem)]"}`} />
-          <span className="relative z-10 flex w-1/2 justify-center">dark</span>
-          <span className="relative z-10 flex w-1/2 justify-center">light</span>
+          <span className={`absolute top-0.5 h-6 w-10 rounded-full bg-[var(--text-primary)] transition-all ${theme === "dark" ? "left-0.5" : "left-[calc(100%-2.625rem)]"}`} />
+          <span className={`relative z-10 flex flex-1 justify-center transition-colors ${theme === "dark" ? "text-[var(--surface)] font-bold" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"}`}>dark</span>
+          <span className={`relative z-10 flex flex-1 justify-center transition-colors ${theme === "light" ? "text-[var(--surface)] font-bold" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"}`}>light</span>
         </button>
       </div>
     </header>

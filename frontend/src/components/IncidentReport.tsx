@@ -1,5 +1,6 @@
 import type { ModelAudit } from "@/lib/types";
 import { RiskBadge } from "./RiskBadge";
+import { parseDatasetName } from "@/lib/utils";
 
 // The full incident report. The write-back panel's `incidentReportPreview`
 // is an excerpt of this same document — same content, shorter form.
@@ -14,7 +15,7 @@ function recommendedAction(model: ModelAudit): string {
   const top = flagged[0];
   if (!top) return "Investigate flagged upstream tables and re-baseline if the shift is expected.";
   if (model.overallRisk === "high") {
-    return `Investigate ${top.sourceTable} for the source of the ${top.featureName} shift. If the drift is expected (e.g. an intentional product change), re-baseline the feature. Otherwise, consider retraining ${model.modelName} on a recent window before the drift compounds into a business-metric regression.`;
+    return `Investigate the ${parseDatasetName(top.sourceTable)} dataset for the source of the ${top.featureName} shift. If the drift is expected (e.g. an intentional product change), re-baseline the feature. Otherwise, consider retraining ${model.modelName} on a recent window before the drift compounds into a business-metric regression.`;
   }
   return `Watch ${top.featureName} on the next audit cycle. If PSI keeps climbing above 0.25, escalate to a retraining decision; if it stabilizes, re-baseline against the current window.`;
 }
@@ -80,7 +81,7 @@ export function IncidentReport({ model }: { model: ModelAudit }) {
                   <RiskBadge level={f.riskLevel} />
                 </div>
                 <div className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
-                  from {f.sourceTable} · {f.featureType}
+                  {parseDatasetName(f.sourceTable) ? `from the ${parseDatasetName(f.sourceTable)} dataset` : "from an unknown dataset"} · {f.featureType}
                 </div>
                 <div className="mt-2 font-mono text-[12px] text-[var(--text-secondary)]">
                   psi {f.psi.toFixed(2)}

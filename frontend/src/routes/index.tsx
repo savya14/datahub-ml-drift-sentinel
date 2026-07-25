@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { listModels } from "@/lib/api";
+import { parseDatasetName } from "@/lib/utils";
 import type { ModelAudit } from "@/lib/types";
 import { RiskBadge } from "@/components/RiskBadge";
 import { Header } from "@/components/Header";
@@ -32,7 +33,8 @@ function summaryFor(m: ModelAudit): string {
     return `No drift detected across ${m.featureDrifts.length} monitored features.`;
   }
   const top = [...drifted].sort((a, b) => b.psi - a.psi)[0];
-  return `${drifted.length} of ${m.featureDrifts.length} features drifted. Top: ${top.featureName} (PSI ${top.psi.toFixed(2)}, from ${top.sourceTable}).`;
+  const datasetName = parseDatasetName(top.sourceTable);
+  return `${drifted.length} of ${m.featureDrifts.length} features drifted. Top: ${top.featureName} (PSI ${top.psi.toFixed(2)}) from the ${datasetName} dataset.`;
 }
 
 function relTime(iso: string): string {
