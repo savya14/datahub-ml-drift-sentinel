@@ -91,7 +91,7 @@ export function DriftTable({ features }: { features: FeatureDrift[] }) {
                   <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
                     from {parseDatasetName(f.sourceTable) ? (
                       <a 
-                        href={`${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/dataset/${encodeURIComponent(f.sourceTable)}`}
+                        href={`${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/dataset/${f.sourceTable}`}
                         target="_blank" 
                         rel="noreferrer"
                         className="hover:underline text-[var(--brand)] font-medium"

@@ -58,7 +58,7 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
            "Upstream Datasets Tagged": upstreamDatasetCount
         },
         incidentReportPreview: `Drift incident report generated for ${model.modelName}. Overall risk: ${model.overallRisk.toUpperCase()}. Top feature: ${topFeature}.`,
-        entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/entity/${encodeURIComponent(model.modelUrn)}`
+        entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/entity/${model.modelUrn}`
       });
     } catch (e) {
       console.error(e);
