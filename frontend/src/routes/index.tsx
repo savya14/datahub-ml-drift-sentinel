@@ -8,7 +8,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ModelCardSkeleton } from "@/components/Skeletons";
 import { ErrorState } from "@/components/ErrorState";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Activity, Database, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -90,6 +90,7 @@ function Dashboard() {
             <p className="mt-2 text-sm text-[var(--text-secondary)]">No models registered in DataHub yet.</p>
           </div>
         ) : (
+          <>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {models.map((m) => {
               const isAudited = m.featureDrifts.length > 0;
@@ -139,6 +140,38 @@ function Dashboard() {
               );
             })}
           </div>
+          
+          <div className="mt-16 pt-8 border-t border-[var(--border)]">
+            <h2 className="font-mono text-lg text-[var(--text-primary)] mb-6">system overview</h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col gap-2 transition-colors hover:border-[var(--surface-raised)]">
+                <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                  <Database className="h-4 w-4 text-[var(--brand)]" />
+                  <span className="font-mono text-xs uppercase tracking-wider">Models Monitored</span>
+                </div>
+                <div className="font-mono text-3xl text-[var(--text-primary)] mt-1">{models.length}</div>
+              </div>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col gap-2 transition-colors hover:border-[var(--surface-raised)]">
+                <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                  <Activity className="h-4 w-4 text-[var(--brand)]" />
+                  <span className="font-mono text-xs uppercase tracking-wider">Features Audited</span>
+                </div>
+                <div className="font-mono text-3xl text-[var(--text-primary)] mt-1">
+                  {models.reduce((acc, m) => acc + m.featureDrifts.length, 0)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col gap-2 transition-colors hover:border-[var(--surface-raised)]">
+                <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                  <AlertTriangle className="h-4 w-4 text-orange-500" />
+                  <span className="font-mono text-xs uppercase tracking-wider">Active Incidents</span>
+                </div>
+                <div className="font-mono text-3xl text-[var(--text-primary)] mt-1">
+                  {models.filter(m => m.overallRisk === "high" || m.overallRisk === "medium").length}
+                </div>
+              </div>
+            </div>
+          </div>
+          </>
         )}
       </main>
       <Footer />
