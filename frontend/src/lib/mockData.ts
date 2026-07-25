@@ -67,7 +67,7 @@ export const mockModels: ModelAudit[] = [
       },
       incidentReportPreview:
         "customer_tenure_days shows PSI of 0.31 (high risk), sourced from raw_customer_profile. Distribution has shifted toward shorter-tenure customers since the baseline window.",
-      entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/mlModel/urn:li:mlModel:churn_model`,
+      entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/entity/urn:li:mlModel:churn_model`,
     },
   },
   {
@@ -106,7 +106,7 @@ export const mockModels: ModelAudit[] = [
       },
       incidentReportPreview:
         "No drifted features detected across 5 monitored inputs. No action needed.",
-      entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/mlModel/urn:li:mlModel:ltv_model`,
+      entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/entity/urn:li:mlModel:ltv_model`,
     },
   },
   {
@@ -157,7 +157,7 @@ export const mockModels: ModelAudit[] = [
       },
       incidentReportPreview:
         "device_fingerprint_entropy shows PSI of 0.14 (medium risk), sourced from raw_device_signals. Distribution has shifted toward lower-entropy fingerprints.",
-      entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/mlModel/urn:li:mlModel:fraud_score_model`,
+      entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/entity/urn:li:mlModel:fraud_score_model`,
     },
   },
 ];
