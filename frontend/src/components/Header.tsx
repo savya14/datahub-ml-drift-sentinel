@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTheme } from "@/lib/theme";
-import { Radar } from "lucide-react";
+import { Radar, Sun, Moon } from "lucide-react";
 
 export function Header() {
   const { theme, toggle } = useTheme();
@@ -17,12 +17,14 @@ export function Header() {
         <button
           type="button"
           onClick={toggle}
-          className="relative inline-flex h-7 w-[84px] flex-shrink-0 items-center rounded-full border border-[var(--border)] bg-[var(--surface-raised)] p-0.5 font-mono text-[10px] uppercase tracking-wider transition-colors"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition-colors"
           aria-label="Toggle theme"
         >
-          <span className={`absolute top-0.5 h-6 w-10 rounded-full bg-[var(--text-primary)] transition-all ${theme === "dark" ? "left-0.5" : "left-[calc(100%-2.625rem)]"}`} />
-          <span className={`relative z-10 flex flex-1 justify-center transition-colors ${theme === "dark" ? "text-[var(--surface)] font-bold" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"}`}>dark</span>
-          <span className={`relative z-10 flex flex-1 justify-center transition-colors ${theme === "light" ? "text-[var(--surface)] font-bold" : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"}`}>light</span>
+          {theme === "dark" ? (
+            <Moon className="h-4.5 w-4.5" />
+          ) : (
+            <Sun className="h-4.5 w-4.5" />
+          )}
         </button>
       </div>
     </header>
