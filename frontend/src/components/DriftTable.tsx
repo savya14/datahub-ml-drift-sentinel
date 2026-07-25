@@ -94,7 +94,7 @@ export function DriftTable({ features }: { features: FeatureDrift[] }) {
                         href={`${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/dataset/${encodeURIComponent(f.sourceTable)}`}
                         target="_blank" 
                         rel="noreferrer"
-                        className="hover:underline text-[var(--accent)]"
+                        className="hover:underline text-[var(--brand)] font-medium"
                       >
                         the {parseDatasetName(f.sourceTable)} dataset
                       </a>
