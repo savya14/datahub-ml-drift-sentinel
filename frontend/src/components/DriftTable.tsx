@@ -7,7 +7,7 @@ import { parseDatasetName } from "@/lib/utils";
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-md shadow-lg p-2.5 min-w-[120px] text-xs font-sans z-50">
+      <div className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-md shadow-lg p-2.5 min-w-[120px] text-xs font-sans z-50 -translate-x-[110%]">
         <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-mono mb-2 border-b border-[var(--border)] pb-1.5">
           Distribution Bin {label}
         </div>
@@ -48,7 +48,7 @@ function MiniDist({ feature }: { feature: FeatureDrift }) {
             content={<CustomTooltip />}
             cursor={{ fill: "var(--surface-raised)" }}
             position={{ y: -65 }}
-            allowEscapeViewBox={{ x: false, y: true }}
+            allowEscapeViewBox={{ x: true, y: true }}
             isAnimationActive={false}
           />
           <Bar dataKey="baseline" fill="var(--text-muted)" radius={1} />
