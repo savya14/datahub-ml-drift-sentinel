@@ -47,6 +47,9 @@ export async function listModels(): Promise<ModelAudit[]> {
   });
 }
 
+// Keep track of models that have been written back in this session
+const writtenModels = new Set<string>();
+
 export async function getModel(modelId: string): Promise<ModelAudit | undefined> {
   // Backend requires a POST to run the audit dynamically
   const res = await fetch(`${API_BASE}/audit/${encodeURIComponent(modelId)}`, {
@@ -65,27 +68,23 @@ export async function getModel(modelId: string): Promise<ModelAudit | undefined>
     ksPValue: f.ks_pvalue,
     riskLevel: f.risk_level.toLowerCase(),
     sourceTable: f.source_entity_urn,
-    // We map the backend distributions (which are float percentages, e.g. 0.25)
-    // to integer arrays (e.g. 25) for the mini bar charts.
     baselineDistribution: f.baseline_distribution ? f.baseline_distribution.map((x: number) => Math.round(x * 100)) : [],
     currentDistribution: f.current_distribution ? f.current_distribution.map((x: number) => Math.round(x * 100)) : [],
     nullRate: f.null_rate,
     recommendation: f.recommendation
   }));
 
-  // Mismatched: Backend doesn't return full graph nodes/edges, just a flat list of upstream entities
-  const nodes = data.upstream_entities.map((urn: string, i: number) => ({
+  const nodes = data.upstream_entities.map((urn: string) => ({
     id: urn,
     name: urn.split(",").length > 1 ? urn.split(",")[1] : urn,
     nodeType: "table"
   }));
-  // Mock edges for simple linear display if needed
+  
   const edges = nodes.slice(1).map((n: any, i: number) => ({
     source: nodes[i].id,
     target: n.id
   }));
 
-  // Add the model node itself
   nodes.push({
     id: data.model_urn,
     name: data.model_urn.split(",").length > 1 ? data.model_urn.split(",")[1] : data.model_urn,
@@ -98,16 +97,28 @@ export async function getModel(modelId: string): Promise<ModelAudit | undefined>
     });
   }
 
+  const modelName = data.model_urn.split(",").length > 1 ? data.model_urn.split(",")[1] : data.model_urn;
+  const isWritten = writtenModels.has(data.model_urn);
+
   return {
     modelId: data.model_urn,
-    modelName: data.model_urn.split(",").length > 1 ? data.model_urn.split(",")[1] : data.model_urn,
+    modelName: modelName,
     modelUrn: data.model_urn,
     overallRisk: data.overall_risk.toLowerCase(),
     lastChecked: data.timestamp,
     lineage: { nodes, edges },
     featureDrifts,
     rootCause: `Primary drift detected in ${data.top_contributing_feature}.`,
-    writeBack: { status: "not_started" }
+    writeBack: isWritten ? {
+      status: "written",
+      structuredProperties: {
+         "Drift Risk": data.overall_risk.toUpperCase(),
+         "Features Drifted": featureDrifts.filter((f: any) => f.riskLevel !== "low").length,
+         "Upstream Datasets Tagged": nodes.filter((n: any) => n.nodeType !== "model").length
+      },
+      incidentReportPreview: `Drift incident report generated for ${modelName}. Overall risk: ${data.overall_risk.toUpperCase()}. Top feature: ${data.top_contributing_feature}.`,
+      entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/mlModels/${data.model_urn}`
+    } : { status: "not_started" }
   };
 }
 
@@ -121,6 +132,9 @@ export async function writebackModel(modelUrn: string, payload: any): Promise<vo
     body: JSON.stringify(payload)
   });
   if (!res.ok) throw new Error("Failed to writeback to DataHub");
+  
+  // Mark as written in our local session cache
+  writtenModels.add(modelUrn);
 }
 
 export function getModelSync(modelId: string): ModelAudit | undefined {
