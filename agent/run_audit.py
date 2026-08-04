@@ -117,19 +117,17 @@ def run_audit(model_name: str) -> ModelAuditReport:
     upstream_entities = set()
     edges_set = set()
     for target, path_nodes in paths.items():
-        # path_nodes is downstream to upstream: e.g. [model, features, raw_table]
-        # Actual data flows upstream to downstream: raw_table -> features -> model
+        # path_nodes is downstream to upstream: e.g. [model, dataJob, features, raw_table]
         rev_path = list(reversed(path_nodes))
         for i in range(len(rev_path) - 1):
             edges_set.add((rev_path[i], rev_path[i+1]))
+            upstream_entities.add(rev_path[i])
+        # Add the final upstream node
+        if len(rev_path) > 0:
+            upstream_entities.add(rev_path[-1])
             
-        if target != feature_dataset:
-            # URN format is typically urn:li:dataset:(platform,name,env)
-            parts = target.split(",")
-            if len(parts) >= 2:
-                upstream_entities.add(parts[1])
-            else:
-                upstream_entities.add(target)
+    # Remove model_urn from upstream_entities as the frontend adds it separately
+    upstream_entities.discard(model_urn)
     upstream_entities_list = sorted(list(upstream_entities))
     lineage_edges = [LineageEdge(source=s, target=t) for s, t in edges_set]
 

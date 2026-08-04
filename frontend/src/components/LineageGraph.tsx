@@ -5,9 +5,11 @@ import {
   Controls,
   MarkerType,
   Position,
+  Handle,
   type Edge,
   type Node,
 } from "@xyflow/react";
+import { Database, Table2, BrainCircuit, Activity } from "lucide-react";
 import "@xyflow/react/dist/style.css";
 import type { LineageEdge, LineageNode, RiskLevel } from "@/lib/types";
 
@@ -24,7 +26,57 @@ const typeLabel: Record<LineageNode["nodeType"], string> = {
   table: "table",
   feature_table: "feature table",
   model: "model",
+  job: "job",
 };
+
+function CustomNode({ data }: { data: any }) {
+  const { node, isActive, isChecked, auditActive } = data;
+  let borderColor = riskVar(node.riskLevel);
+  if (auditActive && !isChecked && !isActive) borderColor = "var(--border)";
+  if (isActive) borderColor = "var(--accent-color)";
+
+  const Icon = 
+    node.nodeType === "model" ? BrainCircuit : 
+    node.nodeType === "feature_table" ? Database : 
+    node.nodeType === "job" ? Activity : Table2;
+
+  return (
+    <div
+      className="relative rounded-xl overflow-hidden shadow-sm"
+      style={{
+        background: "var(--surface)",
+        color: "var(--text-primary)",
+        border: `1px solid ${borderColor}`,
+        minWidth: 200,
+        boxShadow: isActive
+          ? "0 0 0 2px var(--surface), 0 0 0 4px var(--accent-color), 0 0 12px color-mix(in oklab, var(--accent-color) 40%, transparent)"
+          : "none",
+        transition: "border-color 200ms ease, box-shadow 200ms ease",
+      }}
+    >
+      <Handle type="target" position={Position.Left} className="!bg-transparent !border-none !w-0 !h-0" />
+      <div className="flex items-center gap-3 p-3">
+        <div 
+          className="flex items-center justify-center rounded-md w-8 h-8 shrink-0" 
+          style={{ background: "var(--surface-raised)" }}
+        >
+          <Icon size={16} strokeWidth={1.5} style={{ color: "var(--text-secondary)" }} />
+        </div>
+        <div className="flex-1 overflow-hidden">
+          <div className="font-mono text-xs font-semibold text-[var(--text-primary)] truncate">
+            {node.name}
+          </div>
+          <div className="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-1">
+            {typeLabel[node.nodeType as LineageNode["nodeType"]]}
+          </div>
+        </div>
+      </div>
+      <Handle type="source" position={Position.Right} className="!bg-transparent !border-none !w-0 !h-0" />
+    </div>
+  );
+}
+
+const nodeTypes = { custom: CustomNode };
 
 function layout(nodes: LineageNode[], edges: LineageEdge[]) {
   const incoming = new Map<string, number>();
@@ -93,41 +145,17 @@ export function LineageGraph({
     return nodes.map((n) => {
       const isActive = activeNodeId === n.id;
       const isChecked = checked.has(n.id);
-      let borderColor = riskVar(n.riskLevel);
-      if (auditActive && !isChecked && !isActive) borderColor = "var(--border)";
-      if (isActive) borderColor = "var(--accent)";
       return {
         id: n.id,
         position: pos.get(n.id) ?? { x: 0, y: 0 },
-        type: "default",
+        type: "custom",
         sourcePosition: Position.Right,
         targetPosition: Position.Left,
         data: {
-          label: (
-            <div className="text-left">
-              <div className="font-mono text-[12px] text-[var(--text-primary)]">
-                {n.name}
-              </div>
-              <div className="font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)] mt-0.5">
-                {typeLabel[n.nodeType]}
-              </div>
-            </div>
-          ),
-        },
-        style: {
-          background: "var(--surface)",
-          color: "var(--text-primary)",
-          border: `1px solid ${borderColor}`,
-          borderRadius: 12,
-          padding: "10px 14px",
-          fontFamily:
-            "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-          fontSize: 12,
-          minWidth: 180,
-          boxShadow: isActive
-            ? "0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent)"
-            : "none",
-          transition: "border-color 200ms ease, box-shadow 200ms ease",
+          node: n,
+          isActive,
+          isChecked,
+          auditActive,
         },
       };
     });
@@ -140,7 +168,7 @@ export function LineageGraph({
         const targetChecked = checked.has(e.target);
         const sourceChecked = checked.has(e.source) || checked.has(e.target);
         const stroke = targetActive
-          ? "var(--accent)"
+          ? "var(--accent-color)"
           : targetChecked || sourceChecked
             ? "var(--text-muted)"
             : "var(--border)";
@@ -149,10 +177,12 @@ export function LineageGraph({
           source: e.source,
           target: e.target,
           animated: targetActive,
+          className: targetActive ? "sweeping" : "",
           style: {
             stroke,
-            strokeWidth: targetActive ? 2 : 1,
-            transition: "stroke 200ms ease",
+            strokeWidth: targetActive ? 3 : 1.5,
+            filter: targetActive ? "drop-shadow(0 0 6px var(--accent-color))" : "none",
+            transition: "stroke 200ms ease, stroke-width 200ms ease, filter 200ms ease",
           },
           markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
         };
@@ -165,6 +195,7 @@ export function LineageGraph({
       <ReactFlow
         nodes={rfNodes}
         edges={rfEdges}
+        nodeTypes={nodeTypes}
         fitView
         fitViewOptions={{ padding: 0.2 }}
         proOptions={{ hideAttribution: true }}

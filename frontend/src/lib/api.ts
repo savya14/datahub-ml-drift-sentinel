@@ -71,11 +71,30 @@ export async function getModel(modelId: string): Promise<ModelAudit | undefined>
     recommendation: f.recommendation
   }));
 
-  const nodes = data.upstream_entities.map((urn: string) => ({
-    id: urn,
-    name: urn.split(",").length > 1 ? urn.split(",")[1] : urn,
-    nodeType: "table"
-  }));
+  const featureDatasetUrn = data.feature_results[0]?.source_entity_urn;
+
+  const nodes = data.upstream_entities.map((urn: string) => {
+    let nodeType: "table" | "feature_table" | "job" = "table";
+    if (urn === featureDatasetUrn) {
+      nodeType = "feature_table";
+    } else if (urn.includes("dataJob")) {
+      nodeType = "job";
+    }
+
+    let name = urn;
+    if (urn.includes("dataJob")) {
+      name = urn.split(",").pop()?.replace(")", "") || urn;
+    } else {
+      const parts = urn.split(",");
+      if (parts.length > 1) name = parts[1];
+    }
+
+    return {
+      id: urn,
+      name,
+      nodeType
+    };
+  });
 
   // Real edges from backend
   const edges = data.lineage_edges.map((e: any, i: number) => ({

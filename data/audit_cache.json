@@ -1,7 +1,7 @@
 {
   "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)",
-    "timestamp": "2026-07-25T05:17:41.656148+00:00",
+    "timestamp": "2026-08-04T04:31:10.607194+00:00",
     "feature_results": [
       {
         "feature_name": "avg_transaction_amount",
@@ -233,15 +233,13 @@
     "overall_risk": "HIGH",
     "top_contributing_feature": "refund_rate",
     "upstream_entities": [
-      "raw_customer_profile",
-      "raw_support_tickets",
-      "raw_transactions"
+      "urn:li:dataJob:(urn:li:dataFlow:(custom,churn_training_pipeline,PROD),train_model)",
+      "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+      "urn:li:dataset:(urn:li:dataPlatform:custom,raw_customer_profile,PROD)",
+      "urn:li:dataset:(urn:li:dataPlatform:custom,raw_support_tickets,PROD)",
+      "urn:li:dataset:(urn:li:dataPlatform:custom,raw_transactions,PROD)"
     ],
     "lineage_edges": [
-      {
-        "source": "urn:li:dataJob:(urn:li:dataFlow:(custom,churn_training_pipeline,PROD),train_model)",
-        "target": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)"
-      },
       {
         "source": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
         "target": "urn:li:dataJob:(urn:li:dataFlow:(custom,churn_training_pipeline,PROD),train_model)"
@@ -251,15 +249,19 @@
         "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
       },
       {
-        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_support_tickets,PROD)",
-        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
+        "source": "urn:li:dataJob:(urn:li:dataFlow:(custom,churn_training_pipeline,PROD),train_model)",
+        "target": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)"
       },
       {
         "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_customer_profile,PROD)",
         "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_support_tickets,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
       }
     ],
-    "last_writeback_time": null
+    "last_writeback_time": "2026-08-04T04:15:39.939568"
   },
   "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_model,PROD)": {
     "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,fraud_model,PROD)",
@@ -619,6 +621,268 @@
       {
         "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_competitor_prices,PROD)",
         "target": "urn:li:dataset:(urn:li:dataPlatform:custom,pricing_features,PROD)"
+      }
+    ],
+    "last_writeback_time": null
+  },
+  "urn:li:mlModel:(urn:li:dataPlatform:science,churn_model,PROD)": {
+    "model_urn": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)",
+    "timestamp": "2026-08-04T04:21:04.862822+00:00",
+    "feature_results": [
+      {
+        "feature_name": "avg_transaction_amount",
+        "source_entity_urn": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "psi": 0.015345,
+        "ks_pvalue": 0.895842,
+        "risk_level": "LOW",
+        "baseline_distribution": [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ],
+        "current_distribution": [
+          0.09625,
+          0.09625,
+          0.11375,
+          0.10125,
+          0.0775,
+          0.11,
+          0.08,
+          0.10625,
+          0.1075,
+          0.11125
+        ],
+        "null_rate": 0.0,
+        "recommendation": "No action required"
+      },
+      {
+        "feature_name": "transaction_count_30d",
+        "source_entity_urn": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "psi": 0.016319,
+        "ks_pvalue": 0.711572,
+        "risk_level": "LOW",
+        "baseline_distribution": [
+          0.05125,
+          0.1475,
+          0.125,
+          0.15625,
+          0.1275,
+          0.115,
+          0.16,
+          0.1175
+        ],
+        "current_distribution": [
+          0.04625,
+          0.13875,
+          0.13,
+          0.13,
+          0.14375,
+          0.12625,
+          0.18625,
+          0.09875
+        ],
+        "null_rate": 0.0,
+        "recommendation": "No action required"
+      },
+      {
+        "feature_name": "refund_rate",
+        "source_entity_urn": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "psi": 4.506785,
+        "ks_pvalue": 0.0,
+        "risk_level": "HIGH",
+        "baseline_distribution": [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ],
+        "current_distribution": [
+          0.00125,
+          0.00125,
+          0.0025,
+          0.00375,
+          0.0025,
+          0.00625,
+          0.0125,
+          0.0125,
+          0.0225,
+          0.935
+        ],
+        "null_rate": 0.0,
+        "recommendation": "High drift detected \u2014 retrain model recommended | Statistically significant distribution shift confirmed"
+      },
+      {
+        "feature_name": "signup_channel",
+        "source_entity_urn": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "psi": 0.877085,
+        "ks_pvalue": null,
+        "risk_level": "HIGH",
+        "baseline_distribution": [
+          0.48125,
+          0.13375,
+          0.10625,
+          0.27875
+        ],
+        "current_distribution": [
+          0.19875,
+          0.52875,
+          0.12375,
+          0.14875
+        ],
+        "null_rate": 0.0,
+        "recommendation": "High drift detected \u2014 retrain model recommended"
+      },
+      {
+        "feature_name": "account_age_days",
+        "source_entity_urn": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "psi": 0.007446,
+        "ks_pvalue": 0.465561,
+        "risk_level": "LOW",
+        "baseline_distribution": [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.09875,
+          0.10125,
+          0.1,
+          0.1,
+          0.1
+        ],
+        "current_distribution": [
+          0.0825,
+          0.09,
+          0.1025,
+          0.0925,
+          0.10875,
+          0.10875,
+          0.10375,
+          0.10125,
+          0.1075,
+          0.1025
+        ],
+        "null_rate": 0.0,
+        "recommendation": "No action required"
+      },
+      {
+        "feature_name": "support_ticket_count_30d",
+        "source_entity_urn": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "psi": 0.011783,
+        "ks_pvalue": 0.829881,
+        "risk_level": "LOW",
+        "baseline_distribution": [
+          0.0,
+          0.235,
+          0.325,
+          0.2425,
+          0.1975
+        ],
+        "current_distribution": [
+          0.0,
+          0.20375,
+          0.3675,
+          0.2225,
+          0.20625
+        ],
+        "null_rate": 0.0,
+        "recommendation": "No action required"
+      },
+      {
+        "feature_name": "avg_resolution_time",
+        "source_entity_urn": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "psi": 0.0,
+        "ks_pvalue": 1.0,
+        "risk_level": "LOW",
+        "baseline_distribution": [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ],
+        "current_distribution": [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ],
+        "null_rate": 0.0,
+        "recommendation": "No action required"
+      },
+      {
+        "feature_name": "region",
+        "source_entity_urn": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "psi": 0.020866,
+        "ks_pvalue": null,
+        "risk_level": "LOW",
+        "baseline_distribution": [
+          0.27625,
+          0.2625,
+          0.2425,
+          0.21875
+        ],
+        "current_distribution": [
+          0.2475,
+          0.22625,
+          0.25375,
+          0.2725
+        ],
+        "null_rate": 0.0,
+        "recommendation": "No action required"
+      }
+    ],
+    "overall_risk": "HIGH",
+    "top_contributing_feature": "refund_rate",
+    "upstream_entities": [
+      "raw_customer_profile",
+      "raw_support_tickets",
+      "raw_transactions"
+    ],
+    "lineage_edges": [
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_customer_profile,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
+      },
+      {
+        "source": "urn:li:dataJob:(urn:li:dataFlow:(custom,churn_training_pipeline,PROD),train_model)",
+        "target": "urn:li:mlModel:(urn:li:dataPlatform:custom,churn_model,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_support_tickets,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)",
+        "target": "urn:li:dataJob:(urn:li:dataFlow:(custom,churn_training_pipeline,PROD),train_model)"
+      },
+      {
+        "source": "urn:li:dataset:(urn:li:dataPlatform:custom,raw_transactions,PROD)",
+        "target": "urn:li:dataset:(urn:li:dataPlatform:custom,churn_features,PROD)"
       }
     ],
     "last_writeback_time": null

@@ -3,7 +3,7 @@ export type RiskLevel = "low" | "medium" | "high";
 export interface LineageNode {
   id: string;
   name: string;
-  nodeType: "table" | "feature_table" | "model";
+  nodeType: "table" | "feature_table" | "model" | "job";
   riskLevel?: RiskLevel;
 }
 
