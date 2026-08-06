@@ -45,7 +45,18 @@ This is also the exact path we've tested and confirmed working end to end.
 - Python 3.12
 - Node.js 18+
 
-### 1. Start DataHub
+### 1. Backend environment
+
+Install dependencies first — this installs `acryl-datahub`, which provides
+the `datahub` CLI used in the next step.
+
+```bash
+python3.12 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Start DataHub
 
 ```bash
 datahub docker quickstart
@@ -54,14 +65,6 @@ datahub docker quickstart
 First run pulls images and takes a few minutes. Once it reports healthy:
 - DataHub UI: http://localhost:9002 (login: `datahub` / `datahub`)
 - DataHub GMS API: http://localhost:8080
-
-### 2. Backend environment
-
-```bash
-python3.12 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
 
 ### 3. Seed DataHub with models, lineage, and structured properties
 
