@@ -11,3 +11,13 @@ run_cmd.txt
 *.zip
 frontend/.lovable/
 data/audit_cache.json
+audit.json
+churn.json
+fraud.json
+pricing.json
+backend.log
+ui/
+frontend/.output/
+frontend/.wrangler/
+frontend/.tanstack/
+venv2/
