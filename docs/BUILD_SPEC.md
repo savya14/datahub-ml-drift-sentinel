@@ -1,3 +1,7 @@
+> **Note:** Original phased build plan — does not reflect the final
+> build (fully local; React + TanStack Start, not Next.js/Streamlit;
+> three models seeded). See root README.md for the actual setup.
+
 # BUILD_SPEC.md — Agent-Ready Phased Build Instructions
 ### DataHub ML Drift Sentinel
 

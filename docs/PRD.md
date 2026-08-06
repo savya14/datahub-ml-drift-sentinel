@@ -1,3 +1,8 @@
+> **Note:** Original planning document — some decisions changed during
+> build (fully local, no Vercel/Railway; three models seeded, not one;
+> React + TanStack Start, not Next.js). See root README.md for what was
+> actually built.
+
 # PRD & Technical Blueprint: DataHub ML Drift Sentinel
 ### Build with DataHub: The Agent Hackathon — Submission Plan
 
