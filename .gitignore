@@ -10,3 +10,4 @@ frontend/node_modules/
 run_cmd.txt
 *.zip
 frontend/.lovable/
+data/audit_cache.json
