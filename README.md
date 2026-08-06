@@ -175,6 +175,11 @@ confirmed-working path — unless this has been fixed.
 | `POST` | `/audit/{model_urn}` | Walks lineage and computes PSI & KS statistical drift evidence across all upstream features. |
 | `POST` | `/writeback/{model_urn}` | Publishes structured properties and an incident document directly to DataHub as the system of record. |
 
+> **Note:** `GET /models` already returns each model's most recent computed
+> audit. The frontend's "Run audit" button animates a lineage sweep over
+> that already-computed data for a legible demo — it does not fire a new
+> `POST /audit/{model_urn}` request per click.
+
 ---
 
 ## Three models
@@ -208,8 +213,10 @@ python scripts/reset_demo_state.py
    structured properties only.
 2. **Switch to the Sentinel app** and navigate to that model's detail
    page — lineage graph, feature list, no drift history yet.
-3. **Run audit** to sweep the lineage graph and surface the statistical
-   evidence (PSI/KS) per feature.
+3. **Run audit** to watch an animated sweep of the lineage graph, replaying
+   the statistical evidence (PSI/KS) the backend already computed per
+   feature — a deliberately paced visualization, not a fresh recompute
+   per click.
 4. **Review the root-cause callout and write-back panel** to see the
    exact evidence that will be published.
 5. **Confirm "Write to DataHub"** to publish the incident report and
