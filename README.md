@@ -32,7 +32,7 @@ datahub docker quickstart
 ### 2. Backend Environment
 Set up the Python 3.12 environment and install dependencies:
 ```bash
-python3 -m venv venv
+python3.12 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -40,6 +40,7 @@ pip install -r requirements.txt
 Seed DataHub with models, dataset lineages, and structured property definitions:
 ```bash
 export DATAHUB_GMS_URL="http://localhost:8080"
+export DATAHUB_GMS_TOKEN="<your_personal_access_token>"  # Required if token auth is enabled
 python data/seed_lineage.py
 ```
 
@@ -57,7 +58,7 @@ cd frontend
 npm install
 npm run dev
 ```
-*(Runs at `http://localhost:3000`)*
+*(Runs at `http://localhost:5173`)*
 
 ### Port Summary
 | Service | Port | Description |
@@ -65,7 +66,7 @@ npm run dev
 | **DataHub GMS** | `8080` | DataHub REST & GraphQL API |
 | **DataHub UI** | `9002` | Native DataHub Web Application |
 | **Backend API** | `8000` | FastAPI Sentinel Server |
-| **Frontend UI** | `3000` | React / Vite Dashboard |
+| **Frontend UI** | `5173` | React / Vite Dashboard |
 
 ---
 
@@ -120,6 +121,12 @@ To effectively showcase the system of record integration, we recommend the follo
 4. **Review the Approval-Gate Panel** to examine the exact payload (properties and document content) that will be written.
 5. **Confirm Write** to publish the evidence directly to DataHub.
 6. **Switch back to DataHub and refresh** to demonstrate the live update: the model now has an active incident document attached, and its upstream datasets are tagged with drift properties.
+
+---
+
+## OSS Contribution
+
+This project's DataHub Skill has been submitted upstream as [PR #42](https://github.com/datahub-project/datahub-skills/pull/42) to `github.com/datahub-project/datahub-skills`. It is currently open and under review. The source for this PR can be found in the `skills/datahub-ml-drift/` directory of this repository.
 
 ---
 

@@ -88,8 +88,12 @@ function ModelDetail() {
     setNotFound(false);
     getModel(modelId)
       .then((m) => {
-        if (!m) setNotFound(true);
-        else setModel(m);
+        if (!m) {
+          setNotFound(true);
+        } else {
+          setModel(m);
+          document.title = `${m.modelName} — drift audit`;
+        }
       })
       .catch((e: Error) => setError(e));
   }, [modelId, nonce]);
