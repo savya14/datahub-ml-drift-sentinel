@@ -21,3 +21,4 @@ frontend/.output/
 frontend/.wrangler/
 frontend/.tanstack/
 venv2/
+UNWANTED/
