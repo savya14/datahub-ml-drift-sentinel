@@ -38,7 +38,7 @@ export function AuditLog({
               animation: active ? "pulse 1s ease-in-out infinite" : "none",
             }}
           />
-          {active ? "scanning" : lines.length ? "idle" : "waiting"}
+          {active ? "scanning" : lines.length ? "completed" : "waiting"}
         </span>
       </div>
       <div

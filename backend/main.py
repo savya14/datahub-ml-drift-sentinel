@@ -93,6 +93,7 @@ class ModelAuditReport(BaseModel):
     upstream_entities: List[str] = []
     lineage_edges: List[LineageEdge] = []
     last_writeback_time: Optional[str] = None
+    primary_dataset_urn: Optional[str] = None
 
 class ModelOption(BaseModel):
     urn: str
@@ -164,6 +165,59 @@ async def get_models():
         logger.error(f"Error fetching models: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/audit/{model_urn:path}", response_model=ModelAuditReport)
+async def get_audit_endpoint(model_urn: str):
+    """Get drift audit report for a specific model (from cache if available, or un-audited baseline)."""
+    try:
+        cache = load_cache()
+        if model_urn in cache:
+            return cache[model_urn]
+            
+        parts = model_urn.split(",")
+        if len(parts) < 2:
+            raise ValueError(f"Invalid model URN format: {model_urn}")
+            
+        model_name = parts[1]
+        
+        # Build lineage structure for the model without running drift calculations
+        from agent.run_audit import get_audit_config
+        from agent.lineage_walker import get_lineage_paths_between
+        
+        upstream_list = []
+        lineage_edges = []
+        try:
+            config = get_audit_config(model_name)
+            target_urns = config["target_urns"]
+            paths = get_lineage_paths_between(model_urn, target_urns)
+            
+            upstream_entities = set()
+            edges_set = set()
+            for target, path_nodes in paths.items():
+                rev_path = list(reversed(path_nodes))
+                for i in range(len(rev_path) - 1):
+                    edges_set.add((rev_path[i], rev_path[i+1]))
+                    upstream_entities.add(rev_path[i])
+                if len(rev_path) > 0:
+                    upstream_entities.add(rev_path[-1])
+            upstream_entities.discard(model_urn)
+            upstream_list = sorted(list(upstream_entities))
+            lineage_edges = [LineageEdge(source=s, target=t) for s, t in edges_set]
+        except Exception as err:
+            logger.warning(f"Could not build lineage for unaudited model {model_name}: {err}")
+            
+        return ModelAuditReport(
+            model_urn=model_urn,
+            timestamp="",
+            feature_results=[],
+            overall_risk="NOT_AUDITED",
+            top_contributing_feature="",
+            upstream_entities=upstream_list,
+            lineage_edges=lineage_edges
+        )
+    except Exception as e:
+        logger.error(f"Error getting audit: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.post("/audit/{model_urn:path}", response_model=ModelAuditReport)
 async def run_audit_endpoint(model_urn: str):
     """Run drift audit for a specific model."""
@@ -181,8 +235,11 @@ async def run_audit_endpoint(model_urn: str):
         
         # update cache
         cache = load_cache()
-        if model_urn in cache and "last_writeback_time" in cache[model_urn]:
-            agent_report.last_writeback_time = cache[model_urn]["last_writeback_time"]
+        if model_urn in cache:
+            if "last_writeback_time" in cache[model_urn]:
+                agent_report.last_writeback_time = cache[model_urn]["last_writeback_time"]
+            if "primary_dataset_urn" in cache[model_urn]:
+                agent_report.primary_dataset_urn = cache[model_urn]["primary_dataset_urn"]
 
         import dataclasses
         audit_data = dataclasses.asdict(agent_report)
@@ -227,8 +284,14 @@ async def writeback_endpoint(model_urn: str, report: ModelAuditReport):
         )
         
         # execute writeback in threadpool
-        await run_in_threadpool(writeback, agent_report)
-        return {"status": "success", "message": f"Write-back complete for {model_urn}"}
+        res = await run_in_threadpool(writeback, agent_report)
+        return {
+            "status": "success",
+            "message": f"Write-back complete for {model_urn}",
+            "primary_dataset_urn": res.get("primary_dataset_urn"),
+            "incident_urn": res.get("incident_urn"),
+            "doc_urn": res.get("doc_urn"),
+        }
         
     except Exception as e:
         logger.error(f"Error in writeback: {e}", exc_info=True)

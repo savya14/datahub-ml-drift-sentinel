@@ -81,7 +81,14 @@ export function DriftTable({ features }: { features: FeatureDrift[] }) {
             </tr>
           </thead>
           <tbody>
-            {sorted.map((f) => (
+            {sorted.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="px-4 py-8 text-center font-mono text-xs text-[var(--text-muted)]">
+                  No features audited yet. Click "Run audit" to sweep the lineage graph.
+                </td>
+              </tr>
+            ) : (
+              sorted.map((f) => (
               <tr
                 key={f.featureName}
                 className="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--surface-raised)] transition-colors"
@@ -136,7 +143,7 @@ export function DriftTable({ features }: { features: FeatureDrift[] }) {
                   <MiniDist feature={f} />
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
       </div>

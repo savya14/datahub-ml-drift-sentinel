@@ -60,6 +60,7 @@ class ModelAuditReport:
     upstream_entities: list[str] = None
     lineage_edges: list[LineageEdge] = None
     last_writeback_time: str | None = None
+    primary_dataset_urn: str | None = None
 
 
 # ---------------------------------------------------------------------------

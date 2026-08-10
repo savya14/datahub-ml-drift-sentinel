@@ -29,8 +29,17 @@ from datahub.metadata.schema_classes import (
     DocumentContentsClass,
     DocumentInfoClass,
     DocumentStatusClass,
+    IncidentInfoClass,
+    IncidentSourceClass,
+    IncidentSourceTypeClass,
+    IncidentStateClass,
+    IncidentStatusClass,
+    IncidentSummaryDetailsClass,
+    IncidentTypeClass,
+    IncidentsSummaryClass,
     RelatedAssetClass,
     StructuredPropertiesClass,
+    StructuredPropertyDefinitionClass,
     StructuredPropertyValueAssignmentClass,
 )
 
@@ -57,6 +66,54 @@ def _get_emitter() -> DatahubRestEmitter:
     return DatahubRestEmitter(gms_server=gms_url, token=gms_token)
 
 
+def ensure_structured_property_definitions() -> None:
+    """
+    Ensure the drift-related structured property definitions exist in DataHub.
+
+    DataHub GMS rejects structured property value assignments if the property
+    definition entity doesn't already exist.  Emitting the definition is an
+    idempotent UPSERT — safe to call on every writeback.
+    """
+    emitter = _get_emitter()
+
+    prop_defs = [
+        (
+            "drift_psi_score",
+            "Drift PSI Score",
+            "Population Stability Index score from the latest drift audit",
+            "urn:li:dataType:datahub.string",
+        ),
+        (
+            "drift_risk_level",
+            "Drift Risk Level",
+            "Risk level (LOW / MEDIUM / HIGH) from the latest drift audit",
+            "urn:li:dataType:datahub.string",
+        ),
+        (
+            "last_checked_timestamp",
+            "Last Checked Timestamp",
+            "ISO-8601 timestamp of the most recent drift audit",
+            "urn:li:dataType:datahub.string",
+        ),
+    ]
+
+    for qname, display_name, description, value_type in prop_defs:
+        mcp = MetadataChangeProposalWrapper(
+            entityUrn=f"urn:li:structuredProperty:{qname}",
+            aspect=StructuredPropertyDefinitionClass(
+                qualifiedName=qname,
+                displayName=display_name,
+                description=description,
+                valueType=value_type,
+                entityTypes=["urn:li:entityType:datahub.dataset"],
+                cardinality="SINGLE",
+            ),
+        )
+        emitter.emit(mcp)
+
+    print("  ✓ Structured property definitions ensured")
+
+
 # ---------------------------------------------------------------------------
 # 1. Structured Properties Write-Back
 # ---------------------------------------------------------------------------
@@ -70,6 +127,9 @@ def write_structured_properties(report: ModelAuditReport) -> None:
     The StructuredPropertiesClass aspect is an UPSERT — re-emitting with
     the same propertyUrns overwrites the previous values, ensuring idempotency.
     """
+    # Ensure property definitions exist before assigning values
+    ensure_structured_property_definitions()
+
     emitter = _get_emitter()
 
     # Collect unique entity URNs to tag.
@@ -234,11 +294,129 @@ def write_incident_report(report: ModelAuditReport) -> str:
     return doc_urn
 
 
+def write_native_incident(report: ModelAuditReport) -> str:
+    """
+    Emit a native DataHub Incident entity (urn:li:incident:<id>) and update
+    IncidentsSummary on upstream dataset entities when risk level is MEDIUM or HIGH.
+    """
+    import traceback
+    if report.overall_risk.upper() not in ("HIGH", "MEDIUM"):
+        print("  ✓ Overall risk is LOW — skipping native incident creation")
+        return ""
+
+    emitter = _get_emitter()
+    now_ms = int(time.time() * 1000)
+    actor = "urn:li:corpuser:datahub"
+
+    model_name = report.model_urn.split(",")[1]
+    incident_id = hashlib.md5(f"{report.model_urn}-drift-incident".encode()).hexdigest()[:16]
+    incident_urn = f"urn:li:incident:{incident_id}"
+
+    top_feature = report.top_contributing_feature
+    top_result = next((r for r in report.feature_results if r.feature_name == top_feature), None)
+    psi_str = f" (PSI {top_result.psi:.2f})" if top_result else ""
+
+    title = f"Model Drift Incident — {model_name} ({report.overall_risk.upper()} RISK)"
+    message = f"{report.overall_risk.upper()} drift detected in {top_feature}{psi_str}"
+    description = (
+        f"Automated drift audit detected {report.overall_risk.upper()} risk in {model_name}.\n\n"
+        f"Primary drift detected in **{top_feature}**{psi_str}.\n"
+        f"Audited features: {len(report.feature_results)} total."
+    )
+
+    # Collect target entities: model_urn + feature dataset + mapped raw upstream datasets
+    target_entities = [report.model_urn]
+    
+    # Load feature_to_raw from config for upstream raw dataset mapping
+    import yaml
+    config_path = os.path.join(os.path.dirname(__file__), "models.yaml")
+    try:
+        with open(config_path, "r") as f:
+            config = yaml.safe_load(f)
+            feature_to_raw = config.get(model_name, {}).get("feature_to_raw", {})
+    except Exception as e:
+        print(f"Warning: Could not load feature mappings from models.yaml: {e}")
+        feature_to_raw = {}
+
+    for r in report.feature_results:
+        if r.risk_level in ("MEDIUM", "HIGH"):
+            if r.source_entity_urn not in target_entities:
+                target_entities.append(r.source_entity_urn)
+            raw_table_name = feature_to_raw.get(r.feature_name)
+            if raw_table_name:
+                parts = r.source_entity_urn.split(",")
+                platform = parts[0].split("(")[1] if len(parts) >= 3 else "urn:li:dataPlatform:custom"
+                env = parts[2].strip(")") if len(parts) >= 3 else "PROD"
+                raw_urn = f"urn:li:dataset:({platform},{raw_table_name},{env})"
+                if raw_urn not in target_entities:
+                    target_entities.append(raw_urn)
+
+    priority = 0 if report.overall_risk.upper() == "HIGH" else 1
+
+    # 1. Emit IncidentInfo aspect on urn:li:incident:<id>
+    incident_info_aspect = IncidentInfoClass(
+        type=IncidentTypeClass.CUSTOM,
+        customType="ML_MODEL_DRIFT",
+        title=title,
+        description=description,
+        entities=target_entities,
+        status=IncidentStatusClass(
+            state=IncidentStateClass.ACTIVE,
+            lastUpdated=AuditStampClass(time=now_ms, actor=actor),
+            message=message,
+        ),
+        created=AuditStampClass(time=now_ms, actor=actor),
+        source=IncidentSourceClass(type=IncidentSourceTypeClass.MANUAL),
+        startedAt=now_ms,
+        priority=priority,
+    )
+
+    mcp_inc = MetadataChangeProposalWrapper(
+        entityUrn=incident_urn,
+        aspect=incident_info_aspect,
+    )
+
+    try:
+        emitter.emit(mcp_inc)
+    except Exception as e:
+        print(f"[ERROR] Failed to emit IncidentInfo aspect for {incident_urn}: {e}")
+        print(traceback.format_exc())
+        raise
+
+    # 2. Emit IncidentsSummary aspect on dataset entities (DataHub GMS only supports IncidentsSummary on datasets/charts/etc., not mlModel)
+    inc_summary = IncidentsSummaryClass(
+        activeIncidents=[incident_urn],
+        activeIncidentDetails=[
+            IncidentSummaryDetailsClass(
+                urn=incident_urn,
+                type=IncidentTypeClass.CUSTOM,
+                createdAt=now_ms,
+                priority=priority,
+            )
+        ],
+    )
+
+    for entity_urn in target_entities:
+        if entity_urn.startswith("urn:li:dataset:"):
+            mcp_summary = MetadataChangeProposalWrapper(
+                entityUrn=entity_urn,
+                aspect=inc_summary,
+            )
+            try:
+                emitter.emit(mcp_summary)
+            except Exception as e:
+                print(f"[ERROR] Failed to emit IncidentsSummary for {entity_urn}: {e}")
+                print(traceback.format_exc())
+
+    print(f"  ✓ Native DataHub incident emitted: {incident_urn}")
+    return incident_urn
+
+
 # ---------------------------------------------------------------------------
 # Combined write-back
 # ---------------------------------------------------------------------------
 
-def writeback(report: ModelAuditReport) -> None:
+def writeback(report: ModelAuditReport) -> dict:
     """Run all write-back operations for a completed audit report."""
     print("\n=== Phase 4: Writing results back to DataHub ===")
 
@@ -246,7 +424,18 @@ def writeback(report: ModelAuditReport) -> None:
     write_structured_properties(report)
 
     print("\n2. Saving incident report document...")
-    write_incident_report(report)
+    doc_urn = write_incident_report(report)
+
+    print("\n3. Emitting native DataHub incident entity...")
+    incident_urn = write_native_incident(report)
+
+    # Determine primary dataset URN (from top contributing feature)
+    top_feature = report.top_contributing_feature
+    top_result = next((r for r in report.feature_results if r.feature_name == top_feature), None)
+    if not top_result and report.feature_results:
+        top_result = report.feature_results[0]
+    
+    primary_dataset_urn = top_result.source_entity_urn if top_result else None
 
     print("\n=== Write-back complete ===")
     
@@ -257,7 +446,20 @@ def writeback(report: ModelAuditReport) -> None:
     if report.model_urn not in cache:
         cache[report.model_urn] = {}
     cache[report.model_urn]["last_writeback_time"] = datetime.utcnow().isoformat()
+    if primary_dataset_urn:
+        cache[report.model_urn]["primary_dataset_urn"] = primary_dataset_urn
+    if incident_urn:
+        cache[report.model_urn]["incident_urn"] = incident_urn
+    if doc_urn:
+        cache[report.model_urn]["doc_urn"] = doc_urn
     save_cache(cache)
+
+    return {
+        "status": "success",
+        "incident_urn": incident_urn,
+        "doc_urn": doc_urn,
+        "primary_dataset_urn": primary_dataset_urn,
+    }
 
 
 if __name__ == "__main__":

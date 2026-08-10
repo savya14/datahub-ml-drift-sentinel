@@ -14,3 +14,7 @@ uvicorn[standard]>=0.29
 # MCP client (verify exact package name/version once you've connected
 # an MCP client in Phase 0 -- do not assume this is correct without checking)
 mcp>=1.0
+
+# Automated Demo Recording
+playwright>=1.40.0
+

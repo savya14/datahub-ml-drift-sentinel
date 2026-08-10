@@ -2,9 +2,16 @@ import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { ModelAudit } from "@/lib/types";
 
 export function RootCauseCallout({ model }: { model: ModelAudit }) {
-  const isClear = model.overallRisk === "low";
-  const color = isClear ? "var(--risk-low)" : model.overallRisk === "high" ? "var(--risk-high)" : "var(--risk-medium)";
-  const Icon = isClear ? CheckCircle2 : AlertTriangle;
+  const isUnaudited = model.featureDrifts.length === 0;
+  const isClear = !isUnaudited && model.overallRisk === "low";
+  const color = isUnaudited
+    ? "var(--text-muted)"
+    : isClear
+      ? "var(--risk-low)"
+      : model.overallRisk === "high"
+        ? "var(--risk-high)"
+        : "var(--risk-medium)";
+  const Icon = isUnaudited ? AlertTriangle : isClear ? CheckCircle2 : AlertTriangle;
   return (
     <div
       className="rounded-xl border p-4 flex gap-3"
@@ -22,7 +29,9 @@ export function RootCauseCallout({ model }: { model: ModelAudit }) {
           root cause
         </div>
         <p className="font-sans text-sm text-[var(--text-primary)] leading-relaxed">
-          {model.rootCause}
+          {isUnaudited
+            ? "No audit has been run for this model yet. Click 'Run audit' to sweep lineage and compute drift statistics."
+            : model.rootCause}
         </p>
       </div>
     </div>

@@ -27,4 +27,9 @@ describe('DriftTable', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)
     expect(screen.getByText('null_ks_feature')).toBeInTheDocument()
   })
+
+  it('renders zero-state message when features array is empty', () => {
+    render(<DriftTable features={[]} />)
+    expect(screen.getByText(/No features audited yet/i)).toBeInTheDocument()
+  })
 })

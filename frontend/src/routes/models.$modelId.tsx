@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, FileText, Radar } from "lucide-react";
-import { getModel } from "@/lib/api";
+import { getModel, runModelAudit } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { RiskBadge } from "@/components/RiskBadge";
@@ -72,6 +72,7 @@ function psiForNode(model: ModelAudit, node: LineageNode): number {
     if (!relevant.length) return 0;
     return Math.max(...relevant.map((f) => f.psi));
   }
+  if (!model.featureDrifts || model.featureDrifts.length === 0) return 0;
   return Math.max(...model.featureDrifts.map((f) => f.psi));
 }
 
@@ -145,21 +146,58 @@ function LoadingDetail() {
   );
 }
 
-function LoadedDetail({ model }: { model: ModelAudit }) {
-  const lastChecked = new Date(model.lastChecked).toLocaleString();
+function LoadedDetail({ model: initialModel }: { model: ModelAudit }) {
+  const [currentModel, setCurrentModel] = useState<ModelAudit>(initialModel);
+
+  useEffect(() => {
+    setCurrentModel(initialModel);
+  }, [initialModel]);
+
+  const isAudited = currentModel.featureDrifts.length > 0;
+  const lastChecked = currentModel.lastChecked
+    ? new Date(currentModel.lastChecked).toLocaleString()
+    : "never checked";
 
   const order = useMemo(
-    () => sweepOrder(model.lineage.nodes, model.lineage.edges),
-    [model.lineage],
+    () => sweepOrder(currentModel.lineage.nodes, currentModel.lineage.edges),
+    [currentModel.lineage],
   );
+
+  const initialLogLines: AuditLogLine[] = useMemo(() => {
+    if (!currentModel.featureDrifts || currentModel.featureDrifts.length === 0) return [];
+    return order.map((node) => {
+      const psi = psiForNode(currentModel, node);
+      const status: "ok" | "flagged" = psi >= 0.1 ? "flagged" : "ok";
+      return {
+        nodeId: node.id,
+        nodeName: node.name,
+        psi,
+        status,
+        done: true,
+      };
+    });
+  }, [currentModel, order]);
 
   const [auditActive, setAuditActive] = useState(false);
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
-  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
-  const [logLines, setLogLines] = useState<AuditLogLine[]>([]);
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(() =>
+    initialLogLines.length > 0 ? new Set(initialLogLines.map((l) => l.nodeId)) : new Set(),
+  );
+  const [logLines, setLogLines] = useState<AuditLogLine[]>(initialLogLines);
   const [hasRun, setHasRun] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    if (!auditActive) {
+      setLogLines(initialLogLines);
+      if (initialLogLines.length > 0) {
+        setCheckedIds(new Set(initialLogLines.map((l) => l.nodeId)));
+      } else {
+        setCheckedIds(new Set());
+      }
+    }
+  }, [initialLogLines, auditActive]);
 
   useEffect(
     () => () => {
@@ -176,13 +214,19 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
     setLogLines([]);
     setActiveNodeId(null);
 
+    // Trigger backend POST /audit endpoint in parallel
+    const auditPromise = runModelAudit(currentModel.modelUrn).catch((err) => {
+      console.error("Backend audit failed:", err);
+      return null;
+    });
+
     const total = 3400;
     const step = Math.floor(total / Math.max(order.length, 1));
     const settleDelay = Math.floor(step * 0.55);
 
     order.forEach((node, i) => {
       const startAt = i * step;
-      const psi = psiForNode(model, node);
+      const psi = psiForNode(currentModel, node);
       const status: "ok" | "flagged" = psi >= 0.1 ? "flagged" : "ok";
 
       timers.current.push(
@@ -210,13 +254,17 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
     });
 
     timers.current.push(
-      setTimeout(() => {
+      setTimeout(async () => {
+        const freshModel = await auditPromise;
+        if (freshModel) {
+          setCurrentModel(freshModel);
+        }
         setActiveNodeId(null);
         setAuditActive(false);
         setHasRun(true);
       }, order.length * step + 100),
     );
-  }, [order, model]);
+  }, [order, currentModel]);
 
   return (
     <>
@@ -224,17 +272,23 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
         <div className="min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="font-mono text-xl sm:text-2xl text-[var(--text-primary)] break-all">
-              {model.modelName}
+              {currentModel.modelName}
             </h1>
-            <RiskBadge level={model.overallRisk} />
+            {isAudited ? (
+              <RiskBadge level={currentModel.overallRisk} />
+            ) : (
+              <span className="inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-[var(--text-secondary)] bg-[var(--surface-raised)] whitespace-nowrap">
+                Not audited
+              </span>
+            )}
           </div>
-          {model.modelDescription && (
+          {currentModel.modelDescription && (
             <p className="mt-2 text-sm text-[var(--text-secondary)] max-w-3xl leading-relaxed">
-              {model.modelDescription}
+              {currentModel.modelDescription}
             </p>
           )}
           <div className="mt-3 font-mono text-[11px] text-[var(--text-muted)]">
-            last checked {lastChecked}
+            {isAudited ? `last checked ${lastChecked}` : "never checked"}
           </div>
         </div>
 
@@ -254,12 +308,12 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
               className="w-full sm:max-w-lg overflow-y-auto bg-[var(--surface)] border-l border-[var(--border)]"
             >
               <SheetHeader className="sr-only">
-                <SheetTitle>Incident report for {model.modelName}</SheetTitle>
+                <SheetTitle>Incident report for {currentModel.modelName}</SheetTitle>
                 <SheetDescription>
                   Full drift audit report with per-feature breakdown and recommended action.
                 </SheetDescription>
               </SheetHeader>
-              <IncidentReport model={model} />
+              <IncidentReport model={currentModel} />
             </SheetContent>
           </Sheet>
 
@@ -288,13 +342,13 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
                 lineage
               </h2>
               <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                {model.lineage.nodes.length} nodes ·{" "}
-                {model.lineage.edges.length} edges
+                {currentModel.lineage.nodes.length} nodes ·{" "}
+                {currentModel.lineage.edges.length} edges
               </span>
             </div>
             <LineageGraph
-              nodes={model.lineage.nodes}
-              edges={model.lineage.edges}
+              nodes={currentModel.lineage.nodes}
+              edges={currentModel.lineage.edges}
               auditActive={auditActive}
               activeNodeId={activeNodeId}
               checkedNodeIds={checkedIds}
@@ -306,8 +360,8 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
         </div>
 
         <div className="flex flex-col space-y-6 min-w-0">
-          <RootCauseCallout model={model} />
-          <WriteBackPanel model={model} className="flex-1" />
+          <RootCauseCallout model={currentModel} />
+          <WriteBackPanel model={currentModel} className="flex-1" />
         </div>
       </section>
 
@@ -326,7 +380,7 @@ function LoadedDetail({ model }: { model: ModelAudit }) {
             </span>
           )}
         </h2>
-        <DriftTable features={model.featureDrifts} />
+        <DriftTable features={currentModel.featureDrifts} />
       </div>
 
     </>

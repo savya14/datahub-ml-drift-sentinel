@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { CheckCircle2, ExternalLink, Loader2, Upload, Eye, X, Send } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, Upload, Eye, X, Send } from "lucide-react";
 import type { ModelAudit, WriteBackState } from "@/lib/types";
 import { writebackModel } from "@/lib/api";
 
 export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; className?: string }) {
   const [wb, setWb] = useState<WriteBackState>(model.writeBack);
+  const [writeError, setWriteError] = useState<string | null>(null);
 
   const isReviewing = wb.status === "review";
   const written = wb.status === "written";
@@ -28,6 +29,7 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
   const handleConfirmWrite = async () => {
     if (writing) return;
     setWb((prev) => ({ ...prev, status: "writing" }));
+    setWriteError(null);
     try {
       const payload = {
         model_urn: model.modelUrn,
@@ -48,7 +50,15 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
         upstream_entities: model.lineage.nodes.filter(n => n.nodeType !== "model").map(n => n.id)
       };
 
-      await writebackModel(model.modelUrn, payload);
+      const wbRes = await writebackModel(model.modelUrn, payload);
+
+      const topFeatureObj = model.featureDrifts.find(f => f.featureName === topFeature);
+      const targetDatasetUrn = wbRes?.primary_dataset_urn || topFeatureObj?.sourceTable || model.lineage.nodes.find(n => n.nodeType === "feature_table" || n.nodeType === "table")?.id || model.modelUrn;
+
+      const datahubBase = (import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002").replace(":8080", ":9002");
+      const entityPath = targetDatasetUrn.startswith?.("urn:li:dataset:") || targetDatasetUrn.startsWith("urn:li:dataset:")
+        ? `dataset/${encodeURIComponent(targetDatasetUrn)}/Incidents`
+        : `mlModels/${encodeURIComponent(targetDatasetUrn)}`;
 
       setWb({ 
         status: "written",
@@ -58,10 +68,12 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
            "Upstream Datasets Tagged": upstreamDatasetCount
         },
         incidentReportPreview: `Drift incident report generated for ${model.modelName}. Overall risk: ${model.overallRisk.toUpperCase()}. Top feature: ${topFeature}.`,
-        entityUrl: `${import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002"}/mlModels/${model.modelUrn}`
+        entityUrl: `${datahubBase}/${entityPath}`
       });
     } catch (e) {
       console.error(e);
+      const msg = e instanceof Error ? e.message : "Unknown error during write-back";
+      setWriteError(msg);
       setWb({ status: "not_started" });
     }
   };
@@ -82,10 +94,11 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
           <button
             type="button"
             onClick={handleStartReview}
-            className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-raised)] px-3.5 py-2 font-sans text-sm text-[var(--text-primary)] transition-colors"
+            className="group relative inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[var(--brand)] via-[#6366F1] to-[var(--accent-color)] px-4 py-2 font-sans text-sm font-medium text-white shadow-md shadow-[var(--brand)]/25 hover:shadow-lg hover:shadow-[var(--brand)]/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 cursor-pointer overflow-hidden"
           >
-            <Eye className="h-4 w-4 text-[var(--primary)]" />
-            Write to DataHub
+            <span className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+            <Eye className="h-4 w-4 text-white group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shrink-0" />
+            <span className="relative z-10">Write to DataHub</span>
           </button>
         )}
 
@@ -93,10 +106,10 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
           <button
             type="button"
             onClick={handleStartReview}
-            className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] hover:bg-[var(--surface-raised)] px-3.5 py-2 font-sans text-sm text-[var(--text-primary)] transition-colors"
+            className="group inline-flex items-center gap-2 rounded-lg border border-[var(--brand)]/30 bg-[var(--surface-raised)] hover:bg-[var(--brand)]/10 px-4 py-2 font-sans text-sm font-medium text-[var(--brand)] shadow-sm hover:shadow-md hover:border-[var(--brand)] hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 cursor-pointer"
           >
-            <Upload className="h-4 w-4 text-[var(--primary)]" />
-            Re-write to DataHub
+            <Upload className="h-4 w-4 text-[var(--brand)] group-hover:-translate-y-0.5 transition-transform duration-300 shrink-0" />
+            <span>Re-write to DataHub</span>
           </button>
         )}
       </div>
@@ -104,6 +117,19 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
       {!written && !writing && !isReviewing && (
         <div className="mt-4 rounded-lg border border-dashed border-[var(--border)] bg-[var(--canvas)] px-3 py-2 font-mono text-[11px] text-[var(--text-muted)]">
           not yet written. click "Write to DataHub" to review and publish governance audit evidence.
+        </div>
+      )}
+
+      {writeError && (
+        <div className="mt-3 rounded-lg border border-[var(--risk-high)]/30 bg-[var(--risk-high)]/5 px-3 py-2.5 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 text-[var(--risk-high)] mt-0.5 shrink-0" />
+          <div>
+            <div className="font-mono text-[11px] font-semibold text-[var(--risk-high)] uppercase tracking-wide">write-back failed</div>
+            <p className="mt-0.5 font-sans text-xs text-[var(--text-secondary)] break-all">{writeError}</p>
+          </div>
+          <button type="button" onClick={() => setWriteError(null)} className="ml-auto text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0">
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
@@ -193,17 +219,18 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
             <button
               type="button"
               onClick={handleCancelReview}
-              className="px-3 py-1.5 font-sans text-xs rounded-md border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] text-[var(--text-secondary)] transition-colors"
+              className="px-3.5 py-2 font-sans text-xs rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all duration-200 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleConfirmWrite}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 font-sans text-xs rounded-md bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white font-medium transition-colors shadow-sm"
+              className="group relative inline-flex items-center gap-2 px-4 py-2 font-sans text-xs rounded-lg bg-gradient-to-r from-[var(--brand)] via-[#6366F1] to-[var(--accent-color)] hover:brightness-110 text-white font-medium shadow-md shadow-[var(--brand)]/25 hover:shadow-lg hover:shadow-[var(--brand)]/40 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 cursor-pointer overflow-hidden"
             >
-              <Send className="h-3.5 w-3.5" />
-              Confirm & Write to DataHub
+              <span className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+              <Send className="h-3.5 w-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300 shrink-0" />
+              <span className="relative z-10 font-semibold">Confirm & Write to DataHub</span>
             </button>
           </div>
         </div>
