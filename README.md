@@ -6,10 +6,10 @@ record for ML drift incident response.
 
 Built for the **DataHub AI/ML Agent Hackathon**.
 
-- **Repo:** github.com/savya14/datahub-ml-drift-sentinel
-- **Stack:** FastAPI backend · React 19 + TanStack Start/Router frontend ·
+* **Repo:** github.com/savya14/datahub-ml-drift-sentinel
+* **Stack:** FastAPI backend · React 19 + TanStack Start/Router frontend ·
   DataHub OSS · React Flow for lineage visualization
-- **Demo Video:** [Watch the demo](https://youtu.be/1gSRApzNgrU)
+* **Demo Video:** [Watch the demo](https://youtu.be/1gSRApzNgrU)
 
 ---
 
@@ -41,10 +41,11 @@ This is also the exact path we've tested and confirmed working end to end.
 ## Setup & Running Instructions
 
 ### Prerequisites
-- Docker Desktop, with **at least 8GB RAM** allocated
+
+* Docker Desktop, with **at least 8GB RAM** allocated
   (Docker Desktop → Settings → Resources → Memory)
-- Python 3.12
-- Node.js 18+
+* Python 3.12
+* Node.js 18+
 
 ### 1. Backend environment
 
@@ -64,8 +65,9 @@ datahub docker quickstart
 ```
 
 First run pulls images and takes a few minutes. Once it reports healthy:
-- DataHub UI: http://localhost:9002 (login: `datahub` / `datahub`)
-- DataHub GMS API: http://localhost:8080
+
+* DataHub UI: http://localhost:9002 (login: `datahub` / `datahub`)
+* DataHub GMS API: http://localhost:8080
 
 ### 3. Seed DataHub with models, lineage, and structured properties
 
@@ -92,14 +94,15 @@ python scripts/reset_demo_state.py
 ```
 
 This script:
-- Re-seeds all three models with their original structured properties
+
+* Re-seeds all three models with their original structured properties
   (UPSERT — no duplicates)
-- Deletes any previously-written incident report documents
-- Clears drift-related structured properties (`drift_psi_score`,
+* Deletes any previously-written incident report documents
+* Clears drift-related structured properties (`drift_psi_score`,
   `drift_risk_level`, `last_checked_timestamp`) from upstream dataset
   entities
-- Verifies no duplicate structured properties exist on any model
-- Clears the backend's local audit cache
+* Verifies no duplicate structured properties exist on any model
+* Clears the backend's local audit cache
 
 Safe to re-run any time you want a clean slate — every operation is
 idempotent.
@@ -110,7 +113,9 @@ idempotent.
 export DATAHUB_GMS_URL="http://localhost:8080"
 python backend/main.py
 ```
+
 Runs at `http://localhost:8000`. Verify it's responding:
+
 ```bash
 curl http://localhost:8000/models
 ```
@@ -118,35 +123,39 @@ curl http://localhost:8000/models
 ### 6. Run the frontend
 
 In a new terminal:
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
+
 Runs at `http://localhost:5173`.
 
 ### Port summary
 
-| Service | Port | Description |
-|---|---|---|
-| **DataHub GMS** | `8080` | DataHub REST & GraphQL API |
-| **DataHub UI** | `9002` | Native DataHub web application |
-| **Backend API** | `8000` | FastAPI Sentinel server |
-| **Frontend UI** | `5173` | React / Vite dashboard |
+| Service         | Port   | Description                    |
+| --------------- | ------ | ------------------------------ |
+| **DataHub GMS** | `8080` | DataHub REST & GraphQL API     |
+| **DataHub UI**  | `9002` | Native DataHub web application |
+| **Backend API** | `8000` | FastAPI Sentinel server        |
+| **Frontend UI** | `5173` | React / Vite dashboard         |
 
 ### Environment variables
 
 **Backend:**
-| Variable | Default |
-|---|---|
-| `DATAHUB_GMS_URL` | `http://localhost:8080` |
+
+| Variable            | Default                                          |
+| ------------------- | ------------------------------------------------ |
+| `DATAHUB_GMS_URL`   | `http://localhost:8080`                          |
 | `DATAHUB_GMS_TOKEN` | *(empty — only needed if token auth is enabled)* |
-| `ALLOWED_ORIGINS` | `*` |
+| `ALLOWED_ORIGINS`   | `*`                                              |
 
 **Frontend** (`frontend/.env.example`):
-| Variable | Default |
-|---|---|
-| `VITE_API_URL` | `http://localhost:8000` |
+
+| Variable           | Default                 |
+| ------------------ | ----------------------- |
+| `VITE_API_URL`     | `http://localhost:8000` |
 | `VITE_DATAHUB_URL` | `http://localhost:9002` |
 
 ### Alternative: `docker-compose.yml`
@@ -167,26 +176,25 @@ confirmed-working path — unless this has been fixed.
 > `StructuredProperty` schemas are **real DataHub metadata entities**,
 > created and stored directly in DataHub via its SDK.
 >
-> The feature value rows in the underlying CSV files are **intentionally
-> synthetic**, engineered for a legible demo — they guarantee
+> The feature value rows in the underlying CSV files are **intentionally**
+> **synthetic**, engineered for a legible demo — they guarantee
 > deterministic, readable drift signals for demonstration purposes.
 
 ---
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/models` | Discovers and returns all registered `mlModel` entities from DataHub, with their latest computed drift audit. |
-| `POST` | `/audit/{model_urn}` | Walks lineage and computes PSI & KS statistical drift evidence across all upstream features. |
-| `POST` | `/writeback/{model_urn}` | Publishes structured properties and an incident document directly to DataHub as the system of record. |
+| Method | Endpoint                 | Description                                                                                                   |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/models`                | Discovers and returns all registered `mlModel` entities from DataHub, with their latest computed drift audit. |
+| `POST` | `/audit/{model_urn}`     | Walks lineage and computes PSI & KS statistical drift evidence across all upstream features.                  |
+| `POST` | `/writeback/{model_urn}` | Publishes structured properties and an incident document directly to DataHub as the system of record.         |
 
-> **Note:** `GET /models` returns each model's most recently *persisted*
-> audit (or an un-audited zero-state if none exists yet). Clicking "Run
-> audit" fires a live `POST /audit/{model_urn}` request, which re-walks
-> lineage via `searchAcrossLineage` and recomputes PSI/KS statistics on
-> upstream features in real time — this is the live run shown streaming
-> in the demo video, not a replay of cached data.
+> **Note:** `GET /models` returns each model's latest available audit when
+> one exists. The frontend's "Run audit" button triggers a new
+> `POST /audit/{model_urn}` request, which walks the model's lineage and
+> recomputes the PSI/KS drift evidence before returning the live audit
+> results to the frontend.
 
 ---
 
@@ -210,6 +218,7 @@ rather than being a single rigged case:
 ## Rehearsing the demo
 
 Before each rehearsal, reset to a clean state (see step 4 above):
+
 ```bash
 python scripts/reset_demo_state.py
 ```
@@ -221,9 +230,10 @@ python scripts/reset_demo_state.py
    structured properties only.
 2. **Switch to the Sentinel app** and navigate to that model's detail
    page — lineage graph, feature list, no drift history yet.
-3. **Run audit** to trigger a live lineage sweep and drift computation —
-   the backend re-walks lineage and recomputes PSI/KS statistics on
-   upstream features in real time, streamed to the Audit Log as it runs.
+3. **Run audit** to trigger a live `POST /audit/{model_urn}` request. The
+   backend walks the model's DataHub lineage, recomputes PSI/KS drift
+   statistics across the upstream features, and returns the resulting
+   audit evidence while the frontend animates the lineage sweep.
 4. **Review the root-cause callout and write-back panel** to see the
    exact evidence that will be published.
 5. **Confirm "Write to DataHub"** to publish the incident report and
@@ -253,13 +263,13 @@ incident) or `pricing_model` (MEDIUM risk, single drifted feature).
 ├── skills/datahub-ml-drift/   OSS-contributed DataHub skill
 ├── docker-compose.yml     full local stack (see note above — currently broken)
 ├── Dockerfile              backend image
-├── run_cmd.txt            manual setup command reference
+├── run_cmd.txt             manual setup command reference
 └── README.md
 ```
 
 ## Output artifacts
 
-- `examples/sample_incident_report.md` — a real incident report written
+* `examples/sample_incident_report.md` — a real incident report written
   back to DataHub, for review without running the full stack.
 
 ## OSS contribution
@@ -271,7 +281,7 @@ This project's DataHub skill has been submitted upstream as
 
 ## Notes for reviewers
 
-- If anything above doesn't work as described, it's a bug in this
+* If anything above doesn't work as described, it's a bug in this
   README — please flag it and it'll get fixed fast.
 
 ## License
