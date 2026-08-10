@@ -9,6 +9,7 @@ Built for the **DataHub AI/ML Agent Hackathon**.
 - **Repo:** github.com/savya14/datahub-ml-drift-sentinel
 - **Stack:** FastAPI backend · React 19 + TanStack Start/Router frontend ·
   DataHub OSS · React Flow for lineage visualization
+- **Demo Video:** [Watch the demo](https://youtu.be/1gSRApzNgrU)
 
 ---
 
@@ -78,6 +79,8 @@ This creates three ML model entities (`churn_model`, `fraud_model`,
 `pricing_model`) in DataHub, each with real lineage back to their upstream
 raw datasets, plus structured properties (owner, version, framework,
 baseline accuracy, etc.)
+
+> **Note:** To see the true zero-state (no models audited yet), ensure `data/audit_cache.json` contains `{}` before starting the backend. A fresh clone should already be in this state.
 
 ### 4. Reset to a clean demo state
 
