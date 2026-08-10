@@ -190,8 +190,8 @@
   bottom: 0 !important;
   z-index: 9998 !important;
   background-color: rgba(0, 0, 0, 0.75) !important;
-  backdrop-filter: blur(4px) !important;
-  transition: opacity 200ms ease !important;
+  backdrop-filter: blur(6px) !important;
+  transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 300ms ease !important;
 }
 .sheet-overlay[data-state="open"] {
   opacity: 1 !important;
@@ -215,22 +215,28 @@
   color: var(--text-primary) !important;
   border-left: 1px solid var(--border) !important;
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.5) !important;
-  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1) !important;
-  will-change: transform;
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1), opacity 280ms ease, filter 280ms ease !important;
+  will-change: transform, opacity;
 }
 
 .sheet-content--right[data-state="open"] {
-  transform: translate3d(0, 0, 0) !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+  opacity: 1 !important;
+  filter: blur(0px) !important;
 }
 .sheet-content--right[data-state="closed"] {
-  transform: translate3d(100%, 0, 0) !important;
+  transform: translate3d(100%, 0, 0) scale(0.96) !important;
+  opacity: 0 !important;
+  filter: blur(4px) !important;
 }
 
 .sheet-content--left[data-state="open"] {
-  transform: translate3d(0, 0, 0) !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+  opacity: 1 !important;
 }
 .sheet-content--left[data-state="closed"] {
-  transform: translate3d(-100%, 0, 0) !important;
+  transform: translate3d(-100%, 0, 0) scale(0.96) !important;
+  opacity: 0 !important;
 }
 
 .sheet-close-btn {
@@ -239,6 +245,15 @@
   right: 1.25rem !important;
   left: auto !important;
   z-index: 100 !important;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, background-color 0.2s ease !important;
+}
+
+.sheet-close-btn:hover {
+  transform: scale(1.12) rotate(90deg) !important;
+}
+
+.sheet-close-btn:active {
+  transform: scale(0.92) rotate(90deg) !important;
 }
 
 
