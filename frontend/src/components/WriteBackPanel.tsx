@@ -56,7 +56,7 @@ export function WriteBackPanel({ model, className = "" }: { model: ModelAudit; c
       const targetDatasetUrn = wbRes?.primary_dataset_urn || topFeatureObj?.sourceTable || model.lineage.nodes.find(n => n.nodeType === "feature_table" || n.nodeType === "table")?.id || model.modelUrn;
 
       const datahubBase = (import.meta.env.VITE_DATAHUB_URL || "http://localhost:9002").replace(":8080", ":9002");
-      const entityPath = targetDatasetUrn.startswith?.("urn:li:dataset:") || targetDatasetUrn.startsWith("urn:li:dataset:")
+      const entityPath = targetDatasetUrn.startsWith("urn:li:dataset:")
         ? `dataset/${encodeURIComponent(targetDatasetUrn)}/Incidents`
         : `mlModels/${encodeURIComponent(targetDatasetUrn)}`;
 
