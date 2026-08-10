@@ -59,7 +59,10 @@ const SheetContent = React.forwardRef<
   <SheetPortal>
     <SheetOverlay />
     <SheetPrimitive.Content ref={ref} className={cn(sheetVariants({ side }), className)} {...props}>
-      <SheetPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 opacity-70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] cursor-pointer transition-colors focus:outline-none">
+      <SheetPrimitive.Close
+        className="sheet-close-btn absolute right-4 top-4 rounded-md p-1.5 opacity-70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] cursor-pointer transition-colors focus:outline-none z-50"
+        style={{ position: "absolute", top: "1rem", right: "1rem", left: "auto" }}
+      >
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </SheetPrimitive.Close>

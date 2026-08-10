@@ -16,7 +16,7 @@ churn.json
 fraud.json
 pricing.json
 backend.log
-ui/
+/ui/
 frontend/.output/
 frontend/.wrangler/
 frontend/.tanstack/

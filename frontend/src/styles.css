@@ -233,4 +233,13 @@
   transform: translate3d(-100%, 0, 0) !important;
 }
 
+.sheet-close-btn {
+  position: absolute !important;
+  top: 1.25rem !important;
+  right: 1.25rem !important;
+  left: auto !important;
+  z-index: 100 !important;
+}
+
+
 

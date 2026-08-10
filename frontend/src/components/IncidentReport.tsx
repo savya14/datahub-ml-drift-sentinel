@@ -29,7 +29,7 @@ export function IncidentReport({ model }: { model: ModelAudit }) {
 
   return (
     <div className="font-sans text-sm text-[var(--text-primary)] leading-relaxed">
-      <header className="pb-4 mb-5 border-b border-[var(--border)]">
+      <header className="pb-4 mb-5 border-b border-[var(--border)] pr-12 pt-1">
         <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
           governance incident audit trail
         </div>
