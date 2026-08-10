@@ -6,10 +6,25 @@ record for ML drift incident response.
 
 Built for the **DataHub AI/ML Agent Hackathon**.
 
-* **Repo:** github.com/savya14/datahub-ml-drift-sentinel
-* **Stack:** FastAPI backend · React 19 + TanStack Start/Router frontend ·
+- **Repo:** github.com/savya14/datahub-ml-drift-sentinel
+- **Stack:** FastAPI backend · React 19 + TanStack Start/Router frontend ·
   DataHub OSS · React Flow for lineage visualization
-* **Demo Video:** [Watch the demo](https://youtu.be/1gSRApzNgrU)
+- **Demo Video:** [Watch the demo](https://youtu.be/1gSRApzNgrU)
+
+---
+
+## Tech Stack
+
+<p align="left">
+  <img src="https://skillicons.dev/icons?i=python,fastapi,react,typescript,vite,docker" />
+</p>
+
+<p align="left">
+  <img src="https://img.shields.io/badge/DataHub-OSS-blue?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/TanStack-Start%20%2F%20Router-ff4154?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/React%20Flow-Lineage%20Visualization-ff0072?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/PSI%20%2F%20KS-Drift%20Detection-6f42c1?style=for-the-badge" />
+</p>
 
 ---
 
